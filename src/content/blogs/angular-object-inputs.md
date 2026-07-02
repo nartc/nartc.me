@@ -17,7 +17,7 @@ Here's a list of _most_ of the inputs that `NgtcPhysics` component accepts with 
 const defaultOptions: NgtcPhysicsInputs = {
 	allowSleep: false,
 	axisIndex: 0,
-	broadphase: 'Naive',
+	broadphase: "Naive",
 	defaultContactMaterial: { contactEquationStiffness: 1e6 },
 	frictionGravity: null,
 	gravity: [0, -9.81, 0],
@@ -28,7 +28,7 @@ const defaultOptions: NgtcPhysicsInputs = {
 	quatNormalizeSkip: 0,
 	shouldInvalidate: true,
 	size: 1000,
-	solver: 'GS',
+	solver: "GS",
 	stepSize: 1 / 60,
 	tolerance: 0.001,
 };
@@ -66,9 +66,9 @@ export class NgtcPhysics {
 
 The advantage of this approach is it allows the consumers of `NgtcPhysics` to _only_ provide the options they want to override. For example, if the consumers only want to override the gravity, they can do so like this:
 
-```angular-html "[gravity]=\"[0, -20, 0]\""
+```angular-html "[gravity]="[0, -20, 0]""
 <ngtc-physics [gravity]="[0, -20, 0]">
-    <!-- content -->
+	<!-- content -->
 </ngtc-physics>
 ```
 
@@ -79,17 +79,15 @@ However, the above approach has a few drawbacks:
 ```angular-ts {'Missing type information': 3-6} {'but we can fix it': 8-9}
 @Component({})
 export class NgtcPhysics {
+	defaultContactMaterial = input({ contactEquationStiffness: 1e6 });
+	isPaused = input(false);
+	solver = input("GS");
 
-    defaultContactMaterial = input({ contactEquationStiffness: 1e6 });
-    isPaused = input(false);
-    solver = input('GS');
-
-
-    broadphase = input<NgtcPhysicsInputs['broadphase']>('Naive');
+	broadphase = input<NgtcPhysicsInputs["broadphase"]>("Naive");
 }
 ```
 
-- Second drawback is that it is hard to observe whenever **any** input changes, kind of like `ngOnChanges`. Moreover, it is also tricky to use all the inputs as an object as an option object to something. For this particular example, we're using the inputs to create a `CannonWorkerAPI` 
+- Second drawback is that it is hard to observe whenever **any** input changes, kind of like `ngOnChanges`. Moreover, it is also tricky to use all the inputs as an object as an option object to something. For this particular example, we're using the inputs to create a `CannonWorkerAPI`
 
 ```typescript
 new CannonWorkerAPI(options);
@@ -98,38 +96,36 @@ new CannonWorkerAPI(options);
 We can fix this second drawback by creating a `computed` with all the inputs
 
 ```angular-ts {'1. impl details but afterNextRender to ensure inputs are resolved': 27-28} {'2. call CannonWorkerAPI with options()': 29-30}
-import { input, computed } from '@angular/core';
+import { input, computed } from "@angular/core";
 
-@Component({}) 
+@Component({})
 export class NgtcPhysics {
-    /* truncated */
+	/* truncated */
 
-    options = computed(() => ({
-        allowSleep: this.allowSleep(),
-        axisIndex: this.axisIndex(),
-        broadphase: this.broadphase(),
-        defaultContactMaterial: this.defaultContactMaterial(),
-        frictionGravity: this.frictionGravity(),
-        gravity: this.gravity(),
-        isPaused: this.isPaused(),
-        iterations: this.iterations(),
-        maxSubSteps: this.maxSubSteps(),
-        quatNormalizeFast: this.quatNormalizeFast(),
-        quatNormalizeSkip: this.quatNormalizeSkip(),
-        shouldInvalidate: this.shouldInvalidate(),
-        size: this.size(),
-        solver: this.solver(),
-        stepSize: this.stepSize(),
-        tolerance: this.tolerance(),
-    }));
+	options = computed(() => ({
+		allowSleep: this.allowSleep(),
+		axisIndex: this.axisIndex(),
+		broadphase: this.broadphase(),
+		defaultContactMaterial: this.defaultContactMaterial(),
+		frictionGravity: this.frictionGravity(),
+		gravity: this.gravity(),
+		isPaused: this.isPaused(),
+		iterations: this.iterations(),
+		maxSubSteps: this.maxSubSteps(),
+		quatNormalizeFast: this.quatNormalizeFast(),
+		quatNormalizeSkip: this.quatNormalizeSkip(),
+		shouldInvalidate: this.shouldInvalidate(),
+		size: this.size(),
+		solver: this.solver(),
+		stepSize: this.stepSize(),
+		tolerance: this.tolerance(),
+	}));
 
-    constructor() {
-        
-        afterNextRender(() => {
-
-            const worker = new CannonWorkerAPI(this.options());
-        })
-    }
+	constructor() {
+		afterNextRender(() => {
+			const worker = new CannonWorkerAPI(this.options());
+		});
+	}
 }
 ```
 
@@ -142,15 +138,14 @@ With that in mind, maintaining components with many inputs with default values i
 
 ## Object Input approach
 
-Personally, I've voiced my opinion on this before in regards to [Props Spreading](./inputs-service) and many people have told me to use Object Inputs. While I solved the issue with Services but that is also sub-par and we didn't have Signal Input at the time. 
+Personally, I've voiced my opinion on this before in regards to [Props Spreading](./inputs-service) and many people have told me to use Object Inputs. While I solved the issue with Services but that is also sub-par and we didn't have Signal Input at the time.
 
 Let's revisit `NgtcPhysics` and turn out inputs into a single `options` input, with the `defaultOptions` object as well
 
 ```angular-ts {'providing a single input with defaultOptions as default values': 3-4}
 @Component({})
 export class NgtcPhysics {
-
-    options = input(defaultOptions);
+	options = input(defaultOptions);
 }
 ```
 
@@ -161,7 +156,7 @@ However, we have a big issue that is the consumers **cannot** override what they
 ```angular-html
 <!-- overriding gravity only -->
 <ngtc-physics [options]="{ gravity: [0, -20, 0] }">
-    <!-- content -->
+	<!-- content -->
 </ngtc-physics>
 ```
 
@@ -172,10 +167,12 @@ The fix is simple though: `transform` is the answer
 ```angular-ts {'transforming options on top of defaultOptions': 4-5}
 @Component({})
 export class NgtcPhysics {
-    options = input(defaultOptions, {
-
-        transform: (options: Partial<NgtcPhysicsInputs>) => ({ ...defaultOptions, ...options }),
-    });
+	options = input(defaultOptions, {
+		transform: (options: Partial<NgtcPhysicsInputs>) => ({
+			...defaultOptions,
+			...options,
+		}),
+	});
 }
 ```
 
@@ -184,8 +181,10 @@ Now when the consumers pass in `{ gravity: [0, -20, 0] }`, the `gravity` will ov
 We can now make a reusable transform function to reuse this logic across multiple components/directives
 
 ```typescript
-export function mergeOptions<TOptions extends object>(defaultOptions: TOptions) {
-    return (value: Partial<TOptions>) => ({ ...defaultOptions, ...value });
+export function mergeOptions<TOptions extends object>(
+	defaultOptions: TOptions,
+) {
+	return (value: Partial<TOptions>) => ({ ...defaultOptions, ...value });
 }
 ```
 
@@ -194,14 +193,15 @@ Let's refactor `NgtcPhysics`
 ```angular-ts {'using mergeOptions': 3-4}
 @Component({})
 export class NgtcPhysics {
-
-    options = input(defaultOptions, { transform: mergeOptions(defaultOptions) });
+	options = input(defaultOptions, {
+		transform: mergeOptions(defaultOptions),
+	});
 }
 ```
 
 ## Conclusion
 
-Object Inputs are a great way to provide a single input with default values. This approach is especially useful when we have many inputs with default values. It also allows the consumers to override only the options they want to change. We can also reuse the `transform` function across multiple components/directives to keep our code DRY. 
+Object Inputs are a great way to provide a single input with default values. This approach is especially useful when we have many inputs with default values. It also allows the consumers to override only the options they want to change. We can also reuse the `transform` function across multiple components/directives to keep our code DRY.
 
 Have fun and good luck!
 
@@ -216,22 +216,24 @@ Directives can use the same approach as the Components. However, the consumers c
 That's right! `someDirective` can match `SomeDirective` with `[someDirective]` as its selector. Imagine `someDirective` is also an option input with default values, Angular Compiler will throw an error saying `'' is not assignable to OptionsType`
 
 ```angular-ts
-@Directive({ selector: '[someDirective]' })
+@Directive({ selector: "[someDirective]" })
 export class SomeDirective {
-    someDirective = input(defaultOptions, { transform: mergeOptions(defaultOptions) });
+	someDirective = input(defaultOptions, {
+		transform: mergeOptions(defaultOptions),
+	});
 }
 ```
 
 The root cause is when we use `<div someDirective></div>`, we provide an empty string `''` to `someDirective` input and that does not pass the type-checking for `Partial<OptionsType>`. We can fix this by modifying `mergeOptions` function as following:
 
 ```typescript {'accepting empty string as a valid value': 2-3} {'return defaultOptions for that case': 4-5}
-export function mergeOptions<TOptions extends object>(defaultOptions: TOptions) {
-
-    return (value: Partial<TOptions> | '') => {
-
-        if (value === '') return defaultOptions;
-        return { ...defaultOptions, ...value };
-    };
+export function mergeOptions<TOptions extends object>(
+	defaultOptions: TOptions,
+) {
+	return (value: Partial<TOptions> | "") => {
+		if (value === "") return defaultOptions;
+		return { ...defaultOptions, ...value };
+	};
 }
 ```
 

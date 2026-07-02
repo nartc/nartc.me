@@ -26,15 +26,15 @@ Additionally, I would like to refer you to the [Angular Three with AnalogJS and 
 
 ## The example entry point
 
-Before diving into the conversion process, let's understand the Angular WebXR Art Sample application entry point:  `MuseumComponent`
+Before diving into the conversion process, let's understand the Angular WebXR Art Sample application entry point: `MuseumComponent`
 
 ```angular-html
 @defer (prefetch on idle) {
-    <art-gallery [artworks]="artworks()" />
-} @placeholder ( minimum 5s) {
-    <art-loading></art-loading>
+	<art-gallery [artworks]="artworks()" />
+} @placeholder (minimum 5s) {
+	<art-loading></art-loading>
 } @error {
-    <p>Failed to load the gallery</p>
+	<p>Failed to load the gallery</p>
 }
 ```
 
@@ -105,7 +105,8 @@ export class SceneComponent {
     /* more code */
 
 }
-```
+
+````
     </TabItem>
     <TabItem label="addLights()">
 ```ts
@@ -117,15 +118,17 @@ this.camera.add( cameraLight );
 // Ambient Light
 const ambient = new HemisphereLight( 0xffffff, 0xbbbbff, 0.5 );
 this.scene.add( ambient );
-```
+````
+
     </TabItem>
     <TabItem label="addControls()">
+
 ```ts
-this.controls = new OrbitControls( this.camera, this.renderer.domElement );
-this.controls.listenToKeyEvents( window ); // optional
+this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+this.controls.listenToKeyEvents(window); // optional
 
 // Set the controls target to the camera/user position
-this.controls.target.set( 0, 1.6, -5 );
+this.controls.target.set(0, 1.6, -5);
 this.controls.enableDamping = true; // an animation loop is required when either damping or auto-rotation are enabled
 this.controls.dampingFactor = 0.05;
 this.controls.enableZoom = true;
@@ -135,10 +138,12 @@ this.controls.screenSpacePanning = false;
 this.controls.minDistance = 5;
 this.controls.maxDistance = 60;
 this.controls.maxPolarAngle = Math.PI / 2 - 0.05; // prevent camera below ground
-this.controls.minPolarAngle = Math.PI / 4;        // prevent top down view
+this.controls.minPolarAngle = Math.PI / 4; // prevent top down view
 this.controls.update();
 ```
+
     </TabItem>
+
 </Tabs>
 
 I will not try to explain the code line-by-line here but the gist is that it is **imperative** code that sets up the base environment for the scene graph. For me personally, this code is **hard** to follow and maintain.
@@ -146,10 +151,10 @@ I will not try to explain the code line-by-line here but the gist is that it is 
 Here is the same branched template in the Angular Three rewrite:
 
 ```angular-ts
-import { ChangeDetectionStrategy, Component } from '@angular/core'
-import { GalleryScene } from './gallery-scene.component'
-import { LoadingScene } from './loading-scene.component'
-import { MuseumCanvas } from './museum-canvas.component'
+import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { GalleryScene } from "./gallery-scene.component";
+import { LoadingScene } from "./loading-scene.component";
+import { MuseumCanvas } from "./museum-canvas.component";
 
 @Component({
 	standalone: true,
@@ -160,25 +165,30 @@ import { MuseumCanvas } from './museum-canvas.component'
 			<app-museum-canvas [scene]="loadingScene" />
 		}
 	`,
-    /* truncated */
+	/* truncated */
 	imports: [MuseumCanvas],
 })
 export default class GalleryPage {
-	galleryScene = GalleryScene
-	loadingScene = LoadingScene
+	galleryScene = GalleryScene;
+	loadingScene = LoadingScene;
 }
 ```
 
 In this version, `MuseumCanvas` is the component that is responsible for setting up the required building blocks of a 3D scene graph.
 
 ```angular-ts '[sceneGraph]="scene()"' "scene = input.required<Type<any>>()"
-import { ChangeDetectionStrategy, Component, input, type Type } from '@angular/core'
-import { NgtCanvas } from 'angular-three'
-import { NgtsLoader } from 'angular-three-soba/loaders'
-import * as THREE from 'three'
+import {
+	ChangeDetectionStrategy,
+	Component,
+	input,
+	type Type,
+} from "@angular/core";
+import { NgtCanvas } from "angular-three";
+import { NgtsLoader } from "angular-three-soba/loaders";
+import * as THREE from "three";
 
 @Component({
-	selector: 'app-museum-canvas',
+	selector: "app-museum-canvas",
 	standalone: true,
 	template: `
 		<ngt-canvas
@@ -194,19 +204,19 @@ import * as THREE from 'three'
 	imports: [NgtCanvas, NgtsLoader],
 })
 export class MuseumCanvas {
-	scene = input.required<Type<any>>()
+	scene = input.required<Type<any>>();
 
 	protected sceneOptions = {
-		background: new THREE.Color('black'),
+		background: new THREE.Color("black"),
 		backgroundBlurriness: 0.3,
-	}
+	};
 
 	protected cameraOptions = {
 		position: [0, 1.6, 0],
 		fov: 45,
 		near: 0.1,
 		far: 500,
-	}
+	};
 
 	protected glOptions = {
 		toneMappingExposure: 1.5,
@@ -214,7 +224,7 @@ export class MuseumCanvas {
 		// xr: {
 		//     enabled: true
 		// }
-	}
+	};
 }
 ```
 
@@ -233,34 +243,36 @@ import { HemisphereLight, SpotLight } from 'three'
 extend({ HemisphereLight })
 
 @Component({
-	selector: 'app-lights',
-	standalone: true,
-	template: `
+selector: 'app-lights',
+standalone: true,
+template: `
 		<ngt-hemisphere-light skyColor="#ffffff" groundColor="#bbbbff" [intensity]="0.5" />
 	`,
-	changeDetection: ChangeDetectionStrategy.OnPush,
-	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+changeDetection: ChangeDetectionStrategy.OnPush,
+schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class Lights {
-	protected Math = Math
+protected Math = Math
 
-	private store = injectNgtStore()
-	private camera = this.store.select('camera')
-	private scene = this.store.select('scene')
+    private store = injectNgtStore()
+    private camera = this.store.select('camera')
+    private scene = this.store.select('scene')
 
-	constructor() {
-		effect(() => {
-			const [camera, scene] = [this.camera(), this.scene()]
-			if (!camera || !scene) return
+    constructor() {
+    	effect(() => {
+    		const [camera, scene] = [this.camera(), this.scene()]
+    		if (!camera || !scene) return
 
-			const spotLight = new SpotLight(0xffffff, 30, 30, Math.PI / 4, 0.5)
-			spotLight.position.set(0, -2, 0.64)
-			camera.add(spotLight)
-			scene.add(camera)
-		})
-	}
+    		const spotLight = new SpotLight(0xffffff, 30, 30, Math.PI / 4, 0.5)
+    		spotLight.position.set(0, -2, 0.64)
+    		camera.add(spotLight)
+    		scene.add(camera)
+    	})
+    }
+
 }
-```
+
+````
     </TabItem>
     <TabItem label="Controls">
 ```angular-ts
@@ -293,27 +305,31 @@ export class Controls {
 	protected Math = Math
 	controlsRef = input(injectNgtRef<OrbitControls>())
 }
-```
+````
+
     </TabItem>
     <TabItem label="addLights()">
+
 ```ts
 // Camera Lights
 const cameraLight: any = this.lightsService.createSpotLight();
-cameraLight.position.set( 0, -2, 0.64 );
-this.camera.add( cameraLight );
+cameraLight.position.set(0, -2, 0.64);
+this.camera.add(cameraLight);
 
 // Ambient Light
-const ambient = new HemisphereLight( 0xffffff, 0xbbbbff, 0.5 );
-this.scene.add( ambient );
+const ambient = new HemisphereLight(0xffffff, 0xbbbbff, 0.5);
+this.scene.add(ambient);
 ```
+
     </TabItem>
     <TabItem label="addControls()">
+
 ```ts
-this.controls = new OrbitControls( this.camera, this.renderer.domElement );
-this.controls.listenToKeyEvents( window ); // optional
+this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+this.controls.listenToKeyEvents(window); // optional
 
 // Set the controls target to the camera/user position
-this.controls.target.set( 0, 1.6, -5 );
+this.controls.target.set(0, 1.6, -5);
 this.controls.enableDamping = true; // an animation loop is required when either damping or auto-rotation are enabled
 this.controls.dampingFactor = 0.05;
 this.controls.enableZoom = true;
@@ -323,10 +339,12 @@ this.controls.screenSpacePanning = false;
 this.controls.minDistance = 5;
 this.controls.maxDistance = 60;
 this.controls.maxPolarAngle = Math.PI / 2 - 0.05; // prevent camera below ground
-this.controls.minPolarAngle = Math.PI / 4;        // prevent top down view
+this.controls.minPolarAngle = Math.PI / 4; // prevent top down view
 this.controls.update();
 ```
+
     </TabItem>
+
 </Tabs>
 
 If we count the line of code in both approaches, the _imperative_ approach seems to have less code but the _declarative_ approach is more _composable_ where we can drop `<app-lights />` and/or `<app-controls />` in any Scene graph component to have the default lighting and an `OrbitControls`.
@@ -342,9 +360,9 @@ The loading Angular logo is a placeholder for the `art-loading` branch. In the A
 export class LoadingComponent extends SceneComponent {
   /* more code */
 
-  override ngAfterViewInit (): void {
-    // sets up the building blocks
-    super.ngAfterViewInit();
+override ngAfterViewInit (): void {
+// sets up the building blocks
+super.ngAfterViewInit();
 
     // Load the logo
     const model = this.loadersService.loadGLTF( {
@@ -356,22 +374,17 @@ export class LoadingComponent extends SceneComponent {
     // create additional light for the loading scene
     this.createLight();
 
-  };
+};
 
-  createLight () {
-    /* view tab */
-  }
+createLight () {/* view tab */}
 
-  // Place and animate the logo when loaded
-  onLoad ( model: Object3D ) {
-    /* view tab */
-  }
+// Place and animate the logo when loaded
+onLoad ( model: Object3D ) {/* view tab */}
 
-  animate () {
-    /* view tab */
-  }
+animate () {/* view tab */}
 }
-```
+
+````
     </TabItem>
     <TabItem label="createLight()">
 ```ts
@@ -394,31 +407,37 @@ this.scene.add( this.particleLight );
 
 // add the animate function to participate in the render loop
 this.addToRender( this.animate.bind( this ) );
-```
+````
+
     </TabItem>
     <TabItem label="onLoad()">
+
 ```ts
 // set the position of the model
 model.position.z = -100;
 model.position.y = 13;
-model.name = 'aLogo';
+model.name = "aLogo";
 // add the model to the scene
-this.addToScene( model );
+this.addToScene(model);
 // add the animate function to participate in the render loop
-this.addToRender( () => {
-  model.rotation.y += 0.01;
-} );
+this.addToRender(() => {
+	model.rotation.y += 0.01;
+});
 this.controls.enabled = false;
 ```
+
     </TabItem>
     <TabItem label="animate()">
+
 ```ts
 const timer = Date.now() * 0.00025;
-this.particleLight.position.x = Math.sin( timer * 7 ) * 3;
-this.particleLight.position.y = Math.cos( timer * 5 ) * 4;
-this.particleLight.position.z = Math.cos( timer * 3 ) * 3;
+this.particleLight.position.x = Math.sin(timer * 7) * 3;
+this.particleLight.position.y = Math.cos(timer * 5) * 4;
+this.particleLight.position.z = Math.cos(timer * 3) * 3;
 ```
+
     </TabItem>
+
 </Tabs>
 
 Once again, `LoadingComponent` inherits the setup from `SceneComponent` and adds on top of it. It is _not_ apparent how the `LoadingComponent` contributes to the Scene graph.
@@ -426,15 +445,20 @@ Once again, `LoadingComponent` inherits the setup from `SceneComponent` and adds
 Here's the Angular Three rewrite:
 
 ```angular-ts
-import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core'
-import { extend, injectNgtRef, NgtArgs } from 'angular-three'
-import { injectNgtsGLTFLoader } from 'angular-three-soba/loaders'
-import { Mesh, PointLight, SphereGeometry, type Object3D } from 'three'
-import type { OrbitControls } from 'three-stdlib'
-import { Controls } from './controls.component'
-import { Lights } from './lights.component'
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	CUSTOM_ELEMENTS_SCHEMA,
+} from "@angular/core";
+import { extend, injectNgtRef, NgtArgs } from "angular-three";
+import { injectNgtsGLTFLoader } from "angular-three-soba/loaders";
+import { Mesh, PointLight, SphereGeometry, type Object3D } from "three";
+import type { OrbitControls } from "three-stdlib";
+import { Controls } from "./controls.component";
+import { Lights } from "./lights.component";
 
-extend({ Mesh, SphereGeometry, PointLight })
+extend({ Mesh, SphereGeometry, PointLight });
 
 @Component({
 	standalone: true,
@@ -446,12 +470,22 @@ extend({ Mesh, SphereGeometry, PointLight })
 		<app-controls [controlsRef]="controlsRef" />
 
 		<!-- angular logo model -->
-		<ngt-primitive *args="[model()]" [position]="[0, 13, -100]" (beforeRender)="onBeforeRender($any($event).object)" />
+		<ngt-primitive
+			*args="[model()]"
+			[position]="[0, 13, -100]"
+			(beforeRender)="onBeforeRender($any($event).object)"
+		/>
 
 		<!-- particle light -->
-		<ngt-mesh [position]="[0, 0, -90]" (beforeRender)="onParticleLightBeforeRender($any($event).object)">
+		<ngt-mesh
+			[position]="[0, 0, -90]"
+			(beforeRender)="onParticleLightBeforeRender($any($event).object)"
+		>
 			<ngt-sphere-geometry *args="[0.05, 8, 8]" />
-			<ngt-point-light [intensity]="30" [rotation]="[-Math.PI / 2, 0, 0]" />
+			<ngt-point-light
+				[intensity]="30"
+				[rotation]="[-Math.PI / 2, 0, 0]"
+			/>
 		</ngt-mesh>
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -459,32 +493,33 @@ extend({ Mesh, SphereGeometry, PointLight })
 	imports: [NgtArgs, Lights, Controls],
 })
 export class LoadingScene {
-	protected Math = Math
+	protected Math = Math;
 
-	protected controlsRef = injectNgtRef<OrbitControls>()
+	protected controlsRef = injectNgtRef<OrbitControls>();
 
-	private gltf = injectNgtsGLTFLoader(() => 'models/aLogo.glb')
+	private gltf = injectNgtsGLTFLoader(() => "models/aLogo.glb");
 	protected model = computed(() => {
-		const gltf = this.gltf()
-		if (!gltf) return null
-		this.controlsRef.nativeElement.enabled = false
-		return gltf.scene
-	})
+		const gltf = this.gltf();
+		if (!gltf) return null;
+		this.controlsRef.nativeElement.enabled = false;
+		return gltf.scene;
+	});
 
 	onBeforeRender(object: Object3D) {
-		object.rotation.y += 0.01
+		object.rotation.y += 0.01;
 	}
 
 	onParticleLightBeforeRender(object: Mesh) {
-		const timer = Date.now() * 0.00025
-		object.position.x = Math.sin(timer * 7) * 3
-		object.position.y = Math.cos(timer * 5) * 4
-		object.position.z = Math.cos(timer * 3) * 3
+		const timer = Date.now() * 0.00025;
+		object.position.x = Math.sin(timer * 7) * 3;
+		object.position.y = Math.cos(timer * 5) * 4;
+		object.position.z = Math.cos(timer * 3) * 3;
 	}
 }
 ```
 
 This version is actually so easy to follow that I will explain piece by piece:
+
 - The `LoadingScene` adds the `Lights` and `Controls` components to the scene by dropping `<app-lights />` and `<app-controls />` to the template.
 - For the model, we use `injectNgtsGLTFLoader()` in combination with `<ngt-primitive>` special element from Angular Three to display the model. We can apply any properties to the underlying `Object3D` from the external model by using Property Binding on the template.
     - We can use `(beforeRender)` custom event to allow the Object to participate in the render loop.
@@ -492,37 +527,34 @@ This version is actually so easy to follow that I will explain piece by piece:
     - As the content child for the `Mesh`, we use `ngt-point-light` to create the `PointLight`
     - The particle light also participates in the render loop so we use `(beforeRender)` custom event to animate the light.
 
-
 ## The Gallery
 
 The `GalleryComponent` is similar to `LoadingComponent` in a sense that it also extends `SceneComponent`.
 
 ```angular-ts 'extends SceneComponent' 'this.createFrames()' 'this.createEnv()'
 export class GalleryComponent extends SceneComponent {
-  /* more code */
+	/* more code */
 
-  override ngAfterViewInit (): void {
+	override ngAfterViewInit(): void {
+		super.ngAfterViewInit();
 
-    super.ngAfterViewInit();
+		// Focus frame
+		this.createFrames();
 
-    // Focus frame
-    this.createFrames();
+		// Environment
+		this.createEnv();
+	}
 
-    // Environment
-    this.createEnv();
+	createFrames() {
+		/* will discuss later */
+	}
 
-  };
+	createEnv() {
+		/* will discuss later */
+	}
 
-  createFrames () {
-    /* will discuss later */
-  }
-
-  createEnv () {
-    /* will discuss later */
-  }
-
-  /* more code */
-};
+	/* more code */
+}
 ```
 
 The difference is `GalleryComponent` creates the **Frames** for the artworks and creates its own environment on top of the base environment (i.e: lights)
@@ -534,53 +566,55 @@ we'll look at `addCornerLights()` and the two callbacks `onModelLoaded()` and `o
 
 ```angular-ts 'this.addCornerLights();' 'this.onModelLoaded( model );' 'this.onLoadWallsLoaded( model );'
 export class GalleryComponent extends SceneComponent {
-  /* more code */
-  createEnv () {
+	/* more code */
+	createEnv() {
+		// Lights
+		this.addCornerLights();
 
-    // Lights
-    this.addCornerLights();
+		// Add Models
+		// Model for Floor
+		const model = this.loadersService.loadGLTF({
+			path: "assets/models/floorModel.glb",
+			onLoadCB: (model: Object3D<Object3DEventMap>) => {
+				this.onModelLoaded(model);
+			},
+		});
 
-    // Add Models
-    // Model for Floor
-    const model = this.loadersService.loadGLTF( {
-      path: "assets/models/floorModel.glb",
-      onLoadCB: ( model: Object3D<Object3DEventMap> ) => {
-        this.onModelLoaded( model );
-      },
-    } );
+		// Model for Walls
+		const modelWalls = this.loadersService.loadGLTF({
+			path: "assets/models/galleryInnerWalls.glb",
+			onLoadCB: (model: Object3D<Object3DEventMap>) => {
+				this.onLoadWallsLoaded(model);
+			},
+		});
+	}
 
-    // Model for Walls
-    const modelWalls = this.loadersService.loadGLTF( {
-      path: "assets/models/galleryInnerWalls.glb",
-      onLoadCB: ( model: Object3D<Object3DEventMap> ) => {
-        this.onLoadWallsLoaded( model );
-      },
-    } );
-
-  }
-
-  /* more code */
+	/* more code */
 }
 ```
+
     </TabItem>
     <TabItem label="addCornerLights()">
+
 `GalleryComponent` adds 3 `PointLight` to the scene to create a corner light effect.
 
 ```angular-ts 'PointLight' 'pointLight.clone()'
 // Corner lights in each inner walls
-const pointLight = new PointLight( 0xffffff, Math.PI, 13, 1 );
+const pointLight = new PointLight(0xffffff, Math.PI, 13, 1);
 pointLight.position.y = 3.2;
 pointLight.position.z = -10;
 
 const pointLight1 = pointLight.clone();
-pointLight1.position.set( 10, 3.2, 7.6 );
+pointLight1.position.set(10, 3.2, 7.6);
 
 const pointLight2 = pointLight.clone();
-pointLight2.position.set( -10, 3.2, 7.6 );
-this.scene.add( pointLight, pointLight1, pointLight2 );
+pointLight2.position.set(-10, 3.2, 7.6);
+this.scene.add(pointLight, pointLight1, pointLight2);
 ```
+
     </TabItem>
     <TabItem label="onModelLoaded() for Floor">
+
 Once we load the model, we'll create a `MeshPhysicalMaterial` for every `Object3D` in the model itself. However, if the `Object3D` is the floor, we'll create a `MeshStandardMaterial` for it with additional textures.
 
 ```angular-ts 'createMeshPhysicalMaterial()' 'createFloorMaterial()'
@@ -588,107 +622,113 @@ let meshesCount = 0;
 let material: Material = this.materialsService.createMeshPhysicalMaterial();
 
 model.position.z = -0;
-model.scale.set( 3, 3, 3 );
-model.traverse( ( obj: any ) => {
+model.scale.set(3, 3, 3);
+model.traverse((obj: any) => {
+	if (obj.isMesh) {
+		meshesCount += 1;
+		if (obj.name == "Floor") {
+			material = this.materialsService.createFloorMaterial();
+		}
 
-  if ( obj.isMesh ) {
-    meshesCount += 1;
-    if ( obj.name == 'Floor' ) {
-      material = this.materialsService.createFloorMaterial();
-    }
+		obj.material = material;
 
-    obj.material = material;
+		obj.castShadow = true;
+		obj.receiveShadow = true;
+		obj.castShadow = true;
+		obj.receiveShadow = true;
 
-    obj.castShadow = true;
-    obj.receiveShadow = true;
-    obj.castShadow = true;
-    obj.receiveShadow = true;
+		if (obj.material.map) {
+			obj.material.map.anisotropy = 16;
+		}
+	}
+});
 
-    if ( obj.material.map ) { obj.material.map.anisotropy = 16; }
-  }
-
-} );
-
-this.addToScene( model );
+this.addToScene(model);
 ```
+
     </TabItem>
     <TabItem label="createFloorMaterial() for Floor">
+
 We load 3 different files for 3 different textures to apply to the Floor's material.
 
 ```angular-ts 'hardwood_diffuse' 'hardwood_bump' 'hardwood_roughness' 'floorMat.map = map' 'floorMat.bumpMap = map' 'floorMat.roughnessMap = map'
-const floorMat = new MeshStandardMaterial( {
-  roughness: 0.8,
-  color: 0xffffff,
-  metalness: 0.2,
-  bumpScale: 0.0005
-} );
+const floorMat = new MeshStandardMaterial({
+	roughness: 0.8,
+	color: 0xffffff,
+	metalness: 0.2,
+	bumpScale: 0.0005,
+});
 
 // Diffuse
-this.loadersService.textureLoader.load( 'assets/textures/hardwood_diffuse.jpg', ( map ) => {
-  map.wrapS = RepeatWrapping;
-  map.wrapT = RepeatWrapping;
-  map.anisotropy = 16;
-  map.repeat.set( 10, 24 );
-  map.colorSpace = SRGBColorSpace;
-  floorMat.map = map;
-  floorMat.needsUpdate = true;
-},
-  undefined,
-  // onError callback
-  function ( err ) {
-    console.error( 'Bump texture failed to load.' );
-
-  }
+this.loadersService.textureLoader.load(
+	"assets/textures/hardwood_diffuse.jpg",
+	(map) => {
+		map.wrapS = RepeatWrapping;
+		map.wrapT = RepeatWrapping;
+		map.anisotropy = 16;
+		map.repeat.set(10, 24);
+		map.colorSpace = SRGBColorSpace;
+		floorMat.map = map;
+		floorMat.needsUpdate = true;
+	},
+	undefined,
+	// onError callback
+	function (err) {
+		console.error("Bump texture failed to load.");
+	},
 );
 
-this.loadersService.textureLoader.load( 'assets/textures/hardwood_bump.jpg', function ( map ) {
+this.loadersService.textureLoader.load(
+	"assets/textures/hardwood_bump.jpg",
+	function (map) {
+		map.wrapS = RepeatWrapping;
+		map.wrapT = RepeatWrapping;
+		map.anisotropy = 4;
+		map.repeat.set(10, 24);
+		floorMat.bumpMap = map;
+		floorMat.needsUpdate = true;
+	},
+	undefined,
+	// onError callback
+	function (err) {
+		console.error("Bump texture failed to load.");
+	},
+);
 
-  map.wrapS = RepeatWrapping;
-  map.wrapT = RepeatWrapping;
-  map.anisotropy = 4;
-  map.repeat.set( 10, 24 );
-  floorMat.bumpMap = map;
-  floorMat.needsUpdate = true;
-
-},
-  undefined,
-  // onError callback
-  function ( err ) {
-    console.error( 'Bump texture failed to load.' );
-
-  } );
-
-this.loadersService.textureLoader.load( 'assets/textures/hardwood_roughness.jpg', function ( map ) {
-
-  map.wrapS = RepeatWrapping;
-  map.wrapT = RepeatWrapping;
-  map.anisotropy = 4;
-  map.repeat.set( 10, 24 );
-  floorMat.roughnessMap = map;
-  floorMat.needsUpdate = true;
-
-},
-  undefined,
-  // onError callback
-  function ( err ) {
-    console.error( 'Bump texture failed to load.' );
-
-  }
+this.loadersService.textureLoader.load(
+	"assets/textures/hardwood_roughness.jpg",
+	function (map) {
+		map.wrapS = RepeatWrapping;
+		map.wrapT = RepeatWrapping;
+		map.anisotropy = 4;
+		map.repeat.set(10, 24);
+		floorMat.roughnessMap = map;
+		floorMat.needsUpdate = true;
+	},
+	undefined,
+	// onError callback
+	function (err) {
+		console.error("Bump texture failed to load.");
+	},
 );
 
 return floorMat;
 ```
+
     </TabItem>
     <TabItem label="onLoadWallsLoaded() for Walls">
+
 For the walls, we just set the position and scale of the model.
 
 ```angular-ts
 model.position.z = -0;
-model.scale.set( 3, 3, 3 );
+model.scale.set(3, 3, 3);
 
-this.addToScene( model );
+this.addToScene(model);
 ```
+
     </TabItem>
+
 </Tabs>
 
 As you can see here, the _imperativeness_ is an ongoing theme for vanilla THREE.js application development. The `GalleryComponent` is no exception. The `createEnv()` method is a mix of setting up the environment, loading models, and setting up materials for the models.
@@ -696,13 +736,13 @@ As you can see here, the _imperativeness_ is an ongoing theme for vanilla THREE.
 Here's the Angular Three rewrite:
 
 ```angular-ts {'1': 13} {'2': 18-20}
-import { ChangeDetectionStrategy, Component } from '@angular/core'
-import { ARTWORKS } from '../artworks'
-import { Controls } from './controls.component'
-import { Floor } from './floor.component'
-import { Frames } from './frames.component'
-import { GalleryLights } from './gallery-lights.component'
-import { Walls } from './walls.component'
+import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { ARTWORKS } from "../artworks";
+import { Controls } from "./controls.component";
+import { Floor } from "./floor.component";
+import { Frames } from "./frames.component";
+import { GalleryLights } from "./gallery-lights.component";
+import { Walls } from "./walls.component";
 
 @Component({
 	standalone: true,
@@ -719,11 +759,11 @@ import { Walls } from './walls.component'
 		<!-- end createEnv -->
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	host: { class: 'experience' },
+	host: { class: "experience" },
 	imports: [Controls, Frames, Floor, Walls, GalleryLights],
 })
 export class GalleryScene {
-	protected artworks = ARTWORKS
+	protected artworks = ARTWORKS;
 }
 ```
 
@@ -734,15 +774,19 @@ First off, we compose `<app-controls />` to set up the `OrbitControls`. We'll sk
 Composition is the key here once again. We compose `<app-lights />` (1) to set up the default lights then add 3 `PointLight` to the scene to create a corner light effect. Since we operate on the template, we can leverage control flow like `@for` to create the corner lights based on the predefined corner `positions` (2).
 
 ```angular-ts {'1': 13} {'2': 16-18}
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core'
-import { extend } from 'angular-three'
-import { PointLight } from 'three'
-import { Lights } from './lights.component'
+import {
+	ChangeDetectionStrategy,
+	Component,
+	CUSTOM_ELEMENTS_SCHEMA,
+} from "@angular/core";
+import { extend } from "angular-three";
+import { PointLight } from "three";
+import { Lights } from "./lights.component";
 
-extend({ PointLight })
+extend({ PointLight });
 
 @Component({
-	selector: 'app-gallery-lights',
+	selector: "app-gallery-lights",
 	standalone: true,
 	template: `
 		<!-- addLights -->
@@ -750,7 +794,12 @@ extend({ PointLight })
 
 		<!-- addCornerLights -->
 		@for (position of lightPositions; track $index) {
-			<ngt-point-light [intensity]="Math.PI" [distance]="13" [decay]="1" [position]="position" />
+			<ngt-point-light
+				[intensity]="Math.PI"
+				[distance]="13"
+				[decay]="1"
+				[position]="position"
+			/>
 		}
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -758,26 +807,42 @@ extend({ PointLight })
 	imports: [Lights],
 })
 export class GalleryLights {
-	protected Math = Math
+	protected Math = Math;
 	protected lightPositions = [
 		[0, 3.2, -10],
 		[10, 3.2, 7.6],
 		[-10, 3.2, 7.6],
-	]
+	];
 }
 ```
+
     </TabItem>
     <TabItem label="Floor">
+
 For the floor, we use `ngt-primitive` in combination with `injectNgtsGLTFLoader()`. Interestingly, we also use `injectNgtsTextureLoader()` to load a _dictionary_ of textures for the floor. We then apply the textures to the `MeshStandardMaterial` for the floor.
 
 ```angular-ts {'1': 10, 17} {'2': 18-22} {'3': 72-74}
-import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core'
-import { checkUpdate, NgtArgs } from 'angular-three'
-import { injectNgtsGLTFLoader, injectNgtsTextureLoader } from 'angular-three-soba/loaders'
-import { MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Mesh } from 'three'
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	CUSTOM_ELEMENTS_SCHEMA,
+} from "@angular/core";
+import { checkUpdate, NgtArgs } from "angular-three";
+import {
+	injectNgtsGLTFLoader,
+	injectNgtsTextureLoader,
+} from "angular-three-soba/loaders";
+import {
+	MeshPhysicalMaterial,
+	MeshStandardMaterial,
+	RepeatWrapping,
+	SRGBColorSpace,
+	type Mesh,
+} from "three";
 
 @Component({
-	selector: 'app-floor',
+	selector: "app-floor",
 	standalone: true,
 	template: `
 		<ngt-primitive *args="[model()]" />
@@ -787,55 +852,56 @@ import { MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSp
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Floor {
-	private gltf = injectNgtsGLTFLoader(() => 'models/floorModel.glb')
+	private gltf = injectNgtsGLTFLoader(() => "models/floorModel.glb");
 	private textures = injectNgtsTextureLoader(() => ({
-		diffuse: 'textures/hardwood_diffuse.jpg',
-		bump: 'textures/hardwood_bump.jpg',
-		roughness: 'textures/hardwood_roughness.jpg',
-	}))
+		diffuse: "textures/hardwood_diffuse.jpg",
+		bump: "textures/hardwood_bump.jpg",
+		roughness: "textures/hardwood_roughness.jpg",
+	}));
 
 	protected model = computed(() => {
-		const [gltf, textures] = [this.gltf(), this.textures()]
-		if (!gltf || !textures) return null
-		const { diffuse, roughness, bump } = textures
-		const scene = gltf.scene
+		const [gltf, textures] = [this.gltf(), this.textures()];
+		if (!gltf || !textures) return null;
+		const { diffuse, roughness, bump } = textures;
+		const scene = gltf.scene;
 
-		let material: MeshStandardMaterial | MeshPhysicalMaterial = new MeshPhysicalMaterial({
-			// clearcoat: 0,
-			clearcoatRoughness: 0.1,
-			// metalness: 0,
-			roughness: 0.9,
-			color: 0x54001b, // Teal: 0x004a54,
-			// normalScale: new Vector2(0.15, 0.15)
-		})
+		let material: MeshStandardMaterial | MeshPhysicalMaterial =
+			new MeshPhysicalMaterial({
+				// clearcoat: 0,
+				clearcoatRoughness: 0.1,
+				// metalness: 0,
+				roughness: 0.9,
+				color: 0x54001b, // Teal: 0x004a54,
+				// normalScale: new Vector2(0.15, 0.15)
+			});
 
-		scene.position.z = -0
-		scene.scale.setScalar(3)
+		scene.position.z = -0;
+		scene.scale.setScalar(3);
 
 		scene.traverse((obj) => {
 			if ((obj as Mesh).isMesh) {
-				if (obj.name === 'Floor') {
+				if (obj.name === "Floor") {
 					// Diffuse
-					diffuse.wrapS = RepeatWrapping
-					diffuse.wrapT = RepeatWrapping
-					diffuse.anisotropy = 16
-					diffuse.repeat.set(10, 24)
-					diffuse.colorSpace = SRGBColorSpace
-					checkUpdate(diffuse)
+					diffuse.wrapS = RepeatWrapping;
+					diffuse.wrapT = RepeatWrapping;
+					diffuse.anisotropy = 16;
+					diffuse.repeat.set(10, 24);
+					diffuse.colorSpace = SRGBColorSpace;
+					checkUpdate(diffuse);
 
 					// bump
-					bump.wrapS = RepeatWrapping
-					bump.wrapT = RepeatWrapping
-					bump.anisotropy = 4
-					bump.repeat.set(10, 24)
-					checkUpdate(bump)
+					bump.wrapS = RepeatWrapping;
+					bump.wrapT = RepeatWrapping;
+					bump.anisotropy = 4;
+					bump.repeat.set(10, 24);
+					checkUpdate(bump);
 
 					// roughness
-					roughness.wrapS = RepeatWrapping
-					roughness.wrapT = RepeatWrapping
-					roughness.anisotropy = 4
-					roughness.repeat.set(10, 24)
-					checkUpdate(roughness)
+					roughness.wrapS = RepeatWrapping;
+					roughness.wrapT = RepeatWrapping;
+					roughness.anisotropy = 4;
+					roughness.repeat.set(10, 24);
+					checkUpdate(roughness);
 
 					material = new MeshStandardMaterial({
 						roughness: 0.8,
@@ -845,34 +911,43 @@ export class Floor {
 						map: diffuse,
 						bumpMap: bump,
 						roughnessMap: roughness,
-					})
+					});
 				}
 
-				;(obj as Mesh).material = material
-				obj.castShadow = true
-				obj.receiveShadow = true
+				(obj as Mesh).material = material;
+				obj.castShadow = true;
+				obj.receiveShadow = true;
 
 				if (((obj as Mesh).material as MeshPhysicalMaterial).map) {
-					;((obj as Mesh).material as MeshPhysicalMaterial).map!.anisotropy = 16
+					(
+						(obj as Mesh).material as MeshPhysicalMaterial
+					).map!.anisotropy = 16;
 				}
 			}
-		})
+		});
 
-		return scene
-	})
+		return scene;
+	});
 }
 ```
+
     </TabItem>
     <TabItem label="Walls">
+
 The walls is straightforward with `ngt-primitive` and `injectNgtsGLTFLoader()`
 
 ```angular-ts {'1': 9} {'2': 16}
-import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core'
-import { NgtArgs } from 'angular-three'
-import { injectNgtsGLTFLoader } from 'angular-three-soba/loaders'
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	CUSTOM_ELEMENTS_SCHEMA,
+} from "@angular/core";
+import { NgtArgs } from "angular-three";
+import { injectNgtsGLTFLoader } from "angular-three-soba/loaders";
 
 @Component({
-	selector: 'app-walls',
+	selector: "app-walls",
 	standalone: true,
 	template: `
 		<ngt-primitive *args="[model()]" />
@@ -882,44 +957,46 @@ import { injectNgtsGLTFLoader } from 'angular-three-soba/loaders'
 	imports: [NgtArgs],
 })
 export class Walls {
-	private gltf = injectNgtsGLTFLoader(() => 'models/galleryInnerWalls.glb')
+	private gltf = injectNgtsGLTFLoader(() => "models/galleryInnerWalls.glb");
 	protected model = computed(() => {
-		const gltf = this.gltf()
-		if (!gltf) return null
+		const gltf = this.gltf();
+		if (!gltf) return null;
 
-		const scene = gltf.scene
+		const scene = gltf.scene;
 
-		scene.scale.setScalar(3)
+		scene.scale.setScalar(3);
 
-		return scene
-	})
+		return scene;
+	});
 }
 ```
+
     </TabItem>
+
 </Tabs>
 
 In fact, since `GallaryScene` is a composition of `Controls`, `Frames`, `GalleryLights`, `Floor`, and `Walls`, I can _comment out_ `<app-frames />` and show you what it looks like with just the `Controls`, `GalleryLights`, `Floor`, and `Walls`
 
 <BlogImage
-    src={framesCommentedOut}
-    alt="Screenshot of the Angular Three rewrite with just the Controls, GalleryLights, Floor, and Walls"
+	src={framesCommentedOut}
+	alt="Screenshot of the Angular Three rewrite with just the Controls, GalleryLights, Floor, and Walls"
 />
 
 <BlogImage
-    src={floorWalls}
-    alt="Screenshot of the Angular Three rewrite with just the Controls, GalleryLights, Floor, and Walls"
+	src={floorWalls}
+	alt="Screenshot of the Angular Three rewrite with just the Controls, GalleryLights, Floor, and Walls"
 />
 
 Well, this is also achievable by commenting out the `this.createFrames()` in the vanilla THREE.js counterpart. But what if you want to see the difference in the lighting setup with and without the base `<app-lights />`? You can do so very easily by commenting out `<app-lights />` in `<app-gallery-lights />`
 
 <BlogImage
-    src={lightsCommentedOut}
-    alt="Screenshot of the Angular Three rewrite with just the Controls, GalleryLights (no base Lights), Floor, and Walls"
+	src={lightsCommentedOut}
+	alt="Screenshot of the Angular Three rewrite with just the Controls, GalleryLights (no base Lights), Floor, and Walls"
 />
 
 <BlogImage
-    src={noLights}
-    alt="Screenshot of the Angular Three rewrite with just the Controls, GalleryLights (no base Lights), Floor, and Walls"
+	src={noLights}
+	alt="Screenshot of the Angular Three rewrite with just the Controls, GalleryLights (no base Lights), Floor, and Walls"
 />
 
 ## The Frames
@@ -957,15 +1034,12 @@ First, we use the `ngt-group` to create the `Group` that contains all 5 image fr
 
 ```angular-ts {'1': 5,12} {'2': 19} {'3': 6-11} {'4': 21}
 @Component({
-	selector: 'app-frames',
+	selector: "app-frames",
 	standalone: true,
 	template: `
 		<ngt-group name="Frames Group" [position]="[0, 1.6, 0]">
 			@for (artwork of artworks(); track artwork.id) {
-				<app-frame
-					[artwork]="artwork"
-					[geometry]="geometry"
-				/>
+				<app-frame [artwork]="artwork" [geometry]="geometry" />
 			}
 		</ngt-group>
 	`,
@@ -974,11 +1048,11 @@ First, we use the `ngt-group` to create the `Group` that contains all 5 image fr
 	imports: [Frame],
 })
 export class Frames {
-	artworks = input.required<Artwork[]>()
+	artworks = input.required<Artwork[]>();
 
-	protected geometry = new CylinderGeometry(1, 0.85, 0.1, 64, 5)
+	protected geometry = new CylinderGeometry(1, 0.85, 0.1, 64, 5);
 
-	private angle = computed(() => (Math.PI * 2) / this.artworks().length || 5)
+	private angle = computed(() => (Math.PI * 2) / this.artworks().length || 5);
 }
 ```
 
@@ -992,10 +1066,7 @@ Each image frame consists of three parts:
 - The image which is a `Mesh` with a `Texture`
 - The buttons which are `Mesh` with `Text` on them (from `three-mesh-ui`)
 
-<BlogImage
-    src={fullFrame}
-    alt="Screenshot a full frame"
-/>
+<BlogImage src={fullFrame} alt="Screenshot a full frame" />
 
 Surround all parts is a `Group`
 
@@ -1016,11 +1087,7 @@ createFrame(artwork: Artwork) {
 
 ### The frame `Mesh`
 
-
-<BlogImage
-    src={frameOnly}
-    alt="Screenshot the frame only"
-/>
+<BlogImage src={frameOnly} alt="Screenshot the frame only" />
 
 From the image, you might be able to tell that this is the first part of our `Frame` component which is the base/frame itself and it is using the `CylinderGeometry` that we create in the parent `Frames` component.
 
@@ -1044,8 +1111,10 @@ createFrame ( artwork: Artwork ) {
     frame.add( frameMesh );
 
     return frame;
+
 }
-```
+
+````
     </TabItem>
     <TabItem label="Angular Three">
 As straightforward as the vanilla THREE.js version, we use the `ngt-mesh` element to create the `Mesh` with the passed in `CylinderGeometry` and a `ngt-mesh-phong-material`.
@@ -1061,7 +1130,7 @@ As straightforward as the vanilla THREE.js version, we use the `ngt-mesh` elemen
         <ngt-mesh-phong-material color="rgb(165, 187, 206)" [needsUpdate]="true" />
     </ngt-mesh>
 </ngt-group>
-```
+````
 
 Notice the `(afterAttach)` event that is used to call the `onAfterAttach()` method on the frame mesh. This is where we rotate the geometry. In the Angular Three version, we have to use the `queueMicrotask()` to ensure that the `frameMesh` is attached to the `frameGroup` before we rotate the geometry.
 
@@ -1074,15 +1143,14 @@ onAfterAttach(frameMesh: Mesh) {
 ```
 
 > `afterAttach()` is a special event in Angular Three that is triggered when the element is _attached_ to its parent element. This is useful when we need to perform an action on the element after it is attached to the scene graph.
+
     </TabItem>
+
 </Tabs>
 
 ### The image `Mesh`
 
-<BlogImage
-    src={imageOnly}
-    alt="Screenshot the image only"
-/>
+<BlogImage src={imageOnly} alt="Screenshot the image only" />
 
 > If I haven't _bragged_ already, then these images are captured by commenting out parts of the `Frame` component template. Thanks to Angular Three.
 
@@ -1117,8 +1185,10 @@ createFrame ( artwork: Artwork ) {
     frame.add( canvasMesh, light );
 
     return frame;
+
 }
-```
+
+````
     </TabItem>
     <TabItem label="Angular Three">
 ```angular-ts {'Creating the Mesh': 6-7} {'Creating the BoxGeometry': 8-9} {'Creating the Material': 10-11} {'Load the texture using injectNgtsGLTFLoader': 35-42} {'Creating the SpotLight': 14-22}
@@ -1165,17 +1235,17 @@ export class Frame {
 		},
 	})
 }
-```
+````
+
 Notice how we can use **Template Variable** `#canvasMesh` to reference the `Mesh` element and assign it to the `[target]` input on the `SpotLight`? That is the power of Angular Three declarative approach. Everything that is familiar to Angular developers is available by using Angular Three.
-    </TabItem>
+
+</TabItem>
+
 </Tabs>
 
 ### The buttons
 
-<BlogImage
-    src={frameButtonsOnly}
-    alt="Screenshot of the frame buttons only"
-/>
+<BlogImage src={frameButtonsOnly} alt="Screenshot of the frame buttons only" />
 
 <Tabs>
     <TabItem label="Vanilla THREE.js">
@@ -1189,6 +1259,7 @@ createFrame ( artwork: Artwork ) {
     frame.add( buttons );
 
     return frame;
+
 }
 
 createUI ( artwork: Artwork ) {
@@ -1202,10 +1273,11 @@ createUI ( artwork: Artwork ) {
     buttonsPanel.rotateX( -0.55 );
 
     return buttonsPanel;
+
 }
 
 createInteractiveButtons ( options: any ) {
-    const ops = Object.assign( {}, this.defaultOptions, options );
+const ops = Object.assign( {}, this.defaultOptions, options );
 
     const container = new ThreeMeshUI.Block(
       {
@@ -1231,6 +1303,7 @@ createInteractiveButtons ( options: any ) {
     } );
 
     return container;
+
 };
 
 createButton ( id: number, ops?: any ) {
@@ -1266,8 +1339,10 @@ createButton ( id: number, ops?: any ) {
     btn.addEventListener( 'click', () => { ops.onClick( id ); } );
 
     return btn;
+
 }
-```
+
+````
     </TabItem>
     <TabItem label="Angular Three">
 Things look a little manageable here in the Angular Three version. First, we use `extend()` to make `Block` available as `ngt-mesh-block` and `Text` available as `ngt-mesh-text`. Then, everything just happens on the template, even the Event Listener part via a familiar Event Binding syntax `(click)`. Since `FrameButtons` is a component, it can have Input as well as Outputs so we attach the `next`, `previous`, and `playInfo` outputs to the `(click)` event on the buttons accordingly.
@@ -1350,11 +1425,12 @@ export class FrameButtons {
 		})
 	}
 }
-```
+````
 
 > You might be wondering what is `(click)="$any($event).object.name === 'MeshUI-Frame' && button.onClick()"`? Angular Three provides its own event system out of the box. `Block` from `three-mesh-ui` creates an implicit `Frame` element as well as a `Block` element so Angular Three's event system captures two events when we click on the `Frame` element: one event for `Block`, and one event for `Frame`. We use `$any($event).object.name === 'MeshUI-Frame'` as a workaround to ensure that the event is only triggered once.
 
     </TabItem>
+
 </Tabs>
 
 ### Other details
@@ -1371,51 +1447,53 @@ We skip a couple of methods like `placeFrame()`, `focusFrame()`, and `moveFrame(
 		<ngt-group
 		    name="Frames Group" [position]="[0, 1.6, 0]"
 
-		    (afterAttach)="onFramesGroupAttached($any($event).node)"
+    	    (afterAttach)="onFramesGroupAttached($any($event).node)"
         >
-			@for (artwork of artworks(); track artwork.id) {
-				<app-frame
-					[artwork]="artwork"
-					[geometry]="geometry"
+    		@for (artwork of artworks(); track artwork.id) {
+    			<app-frame
+    				[artwork]="artwork"
+    				[geometry]="geometry"
 
-					(frameAttached)="onFrameAttached($event, $index)"
-				/>
-			}
-		</ngt-group>
-	`,
-	changeDetection: ChangeDetectionStrategy.OnPush,
-	schemas: [CUSTOM_ELEMENTS_SCHEMA],
-	imports: [NgtArgs, Frame],
+    				(frameAttached)="onFrameAttached($event, $index)"
+    			/>
+    		}
+    	</ngt-group>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    schemas: [CUSTOM_ELEMENTS_SCHEMA],
+    imports: [NgtArgs, Frame],
+
 })
 export class Frames {
-	artworks = input.required<Artwork[]>()
+artworks = input.required<Artwork[]>()
 
-	protected geometry = new CylinderGeometry(1, 0.85, 0.1, 64, 5)
+    protected geometry = new CylinderGeometry(1, 0.85, 0.1, 64, 5)
 
-	private frames = signal<Group>(null!)
-
-
-	onFrameAttached(frame: Group, index: number) {
-		frame.rotateY(Math.PI)
-		const alpha = index * this.angle()
-		const x = Math.sin(alpha) * 7 // 0 - 1
-		const z = -Math.cos(alpha) * 7 // 0 - 0
-		frame.position.set(x, 0, z)
-		frame.rotation.y = alpha
-		frame.userData['originalPosition'] = frame.position.clone()
-		checkUpdate(frame)
-	}
+    private frames = signal<Group>(null!)
 
 
-	onFramesGroupAttached(frames: Group) {
-		this.frames.set(frames)
-		// NOTE: we want to run this after all frames are attached
-		queueMicrotask(() => {
-			const f = frames.children[0]
-			this.focusFrame(f)
-		})
-	}
-```
+    onFrameAttached(frame: Group, index: number) {
+    	frame.rotateY(Math.PI)
+    	const alpha = index * this.angle()
+    	const x = Math.sin(alpha) * 7 // 0 - 1
+    	const z = -Math.cos(alpha) * 7 // 0 - 0
+    	frame.position.set(x, 0, z)
+    	frame.rotation.y = alpha
+    	frame.userData['originalPosition'] = frame.position.clone()
+    	checkUpdate(frame)
+    }
+
+
+    onFramesGroupAttached(frames: Group) {
+    	this.frames.set(frames)
+    	// NOTE: we want to run this after all frames are attached
+    	queueMicrotask(() => {
+    		const f = frames.children[0]
+    		this.focusFrame(f)
+    	})
+    }
+
+````
     </TabItem>
     <TabItem label="FrameComponent">
 ```angular-ts {'frameAttached output to emit (afterAttach) back to parent Frames component': 7-8, 23-24}
@@ -1446,8 +1524,10 @@ export class Frame {
 
     /* truncated */
 }
-```
+````
+
     </TabItem>
+
 </Tabs>
 
 ### The interactions
@@ -1456,16 +1536,19 @@ Last step is to convert the Next, Previous, and Play Info events over. This is d
 
 ```angular-ts {'Listen to the events': 11-14} {'onNext() to go to the next Artwork index': 33-34} {'onPrevious() to go to the previous Artwork index': 44-45} {'onPlayInfo() to play the info with Web Speech API': 55-56}
 @Component({
-	selector: 'app-frames',
+	selector: "app-frames",
 	standalone: true,
 	template: `
-		<ngt-group name="Frames Group" [position]="[0, 1.6, 0]" (afterAttach)="onFramesGroupAttached($any($event).node)">
+		<ngt-group
+			name="Frames Group"
+			[position]="[0, 1.6, 0]"
+			(afterAttach)="onFramesGroupAttached($any($event).node)"
+		>
 			@for (artwork of artworks(); track artwork.id) {
 				<app-frame
 					[artwork]="artwork"
 					[geometry]="geometry"
 					(frameAttached)="onFrameAttached($event, $index)"
-
 					(next)="onNext($event)"
 					(previous)="onPrevious($event)"
 					(playInfo)="onPlayInfo($event)"
@@ -1478,70 +1561,67 @@ Last step is to convert the Next, Previous, and Play Info events over. This is d
 	imports: [NgtArgs, Frame],
 })
 export class Frames {
-	artworks = input.required<Artwork[]>()
+	artworks = input.required<Artwork[]>();
 
-	protected geometry = new CylinderGeometry(1, 0.85, 0.1, 64, 5)
+	protected geometry = new CylinderGeometry(1, 0.85, 0.1, 64, 5);
 
-	private speechClient = inject(SpeechClient)
+	private speechClient = inject(SpeechClient);
 
-	private frames = signal<Group>(null!)
-	private angle = computed(() => (Math.PI * 2) / this.artworks().length || 5)
-
+	private frames = signal<Group>(null!);
+	private angle = computed(() => (Math.PI * 2) / this.artworks().length || 5);
 
 	onNext(currentId: number) {
-		const currentFrame = this.frames().children[currentId]
-		this.resetFramePosition(currentFrame)
+		const currentFrame = this.frames().children[currentId];
+		this.resetFramePosition(currentFrame);
 
 		// Rotate to Next frame
-		const i = currentId < 5 - 1 ? currentId + 1 : 0
-		this.rotateFrames(72)
-		this.focusFrame(this.frames().children[i])
+		const i = currentId < 5 - 1 ? currentId + 1 : 0;
+		this.rotateFrames(72);
+		this.focusFrame(this.frames().children[i]);
 	}
-
 
 	onPrevious(currentId: number) {
-		const currentFrame = this.frames().children[currentId]
-		this.resetFramePosition(currentFrame)
+		const currentFrame = this.frames().children[currentId];
+		this.resetFramePosition(currentFrame);
 
 		// Rotate to Previous
-		const i = currentId === 0 ? 5 - 1 : currentId - 1
-		this.rotateFrames(-72)
-		this.focusFrame(this.frames().children[i])
+		const i = currentId === 0 ? 5 - 1 : currentId - 1;
+		this.rotateFrames(-72);
+		this.focusFrame(this.frames().children[i]);
 	}
 
-
 	onPlayInfo(artwork: Artwork) {
-		const text = artwork.description || artwork.title
+		const text = artwork.description || artwork.title;
 		if (text) {
-			void this.speechClient.speak(text)
+			void this.speechClient.speak(text);
 		}
 	}
 
 	onFrameAttached(frame: Group, index: number) {
-		frame.rotateY(Math.PI)
-		const alpha = index * this.angle()
-		const x = Math.sin(alpha) * 7 // 0 - 1
-		const z = -Math.cos(alpha) * 7 // 0 - 0
-		frame.position.set(x, 0, z)
-		frame.rotation.y = alpha
-		frame.userData['originalPosition'] = frame.position.clone()
-		checkUpdate(frame)
+		frame.rotateY(Math.PI);
+		const alpha = index * this.angle();
+		const x = Math.sin(alpha) * 7; // 0 - 1
+		const z = -Math.cos(alpha) * 7; // 0 - 0
+		frame.position.set(x, 0, z);
+		frame.rotation.y = alpha;
+		frame.userData["originalPosition"] = frame.position.clone();
+		checkUpdate(frame);
 	}
 
 	onFramesGroupAttached(frames: Group) {
-		this.frames.set(frames)
+		this.frames.set(frames);
 		// NOTE: we want to run this after all frames are attached
 		queueMicrotask(() => {
-			const f = frames.children[0]
-			this.focusFrame(f)
-		})
+			const f = frames.children[0];
+			this.focusFrame(f);
+		});
 	}
 
 	private focusFrame(frame: Object3D) {
-		const x = (frame.position.x / 7) * 4
-		const z = (frame.position.z / 7) * 4
-		const p = new Vector3(x, frame.position.y, z)
-		this.moveFrame(frame, p)
+		const x = (frame.position.x / 7) * 4;
+		const z = (frame.position.z / 7) * 4;
+		const p = new Vector3(x, frame.position.y, z);
+		this.moveFrame(frame, p);
 	}
 
 	private moveFrame(frame: Object3D, position: Vector3) {
@@ -1551,31 +1631,31 @@ export class Frames {
 			duration: 2500,
 			ease: easeInOut,
 			onUpdate: (latest) => {
-				frame.position.x = latest.x
-				frame.position.y = latest.y
-				frame.position.z = latest.z
+				frame.position.x = latest.x;
+				frame.position.y = latest.y;
+				frame.position.z = latest.z;
 			},
 			onComplete: () => {
-				checkUpdate(frame)
+				checkUpdate(frame);
 			},
-		})
+		});
 	}
 
 	private resetFramePosition(frame: Object3D) {
-		const position = frame.userData['originalPosition']
-		this.moveFrame(frame, position)
+		const position = frame.userData["originalPosition"];
+		this.moveFrame(frame, position);
 	}
 
 	private rotateFrames(angle: number = 72) {
 		// angle between frames and the current group rotation
-		const y = MathUtils.degToRad(angle) + this.frames().rotation.y
+		const y = MathUtils.degToRad(angle) + this.frames().rotation.y;
 		animate({
 			from: this.frames().rotation.y,
 			to: y,
 			duration: 1000,
 			ease: easeInOut,
 			onUpdate: (latest) => (this.frames().rotation.y = latest),
-		})
+		});
 	}
 }
 ```
@@ -1589,6 +1669,7 @@ And voila, the application is converted fully to Angular Three. Here's the GIF o
 />
 
 Github:
+
 - [Vanilla THREE.js](https://github.com/google-gemini/angular-webxr-art-sample)
 - [Angular Three](https://github.com/nartc/ngt-web-art-sample)
 

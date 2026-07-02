@@ -9,22 +9,22 @@ slug: angular-v22-service
 Angular v22 has a new [`@Service()`](https://angular.dev/api/core/Service) decorator.
 
 ```ts
-import { Service, inject } from '@angular/core';
+import { Service, inject } from "@angular/core";
 
 @Service()
 export class UserService {
-    private readonly http = inject(HttpClient);
+	private readonly http = inject(HttpClient);
 }
 ```
 
 At a high level, this is the new ergonomic version of:
 
 ```ts
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject } from "@angular/core";
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class UserService {
-    private readonly http = inject(HttpClient);
+	private readonly http = inject(HttpClient);
 }
 ```
 
@@ -65,11 +65,11 @@ What does this do? Does it talk to `/api/users`? Then maybe it is a `UserClient`
 ```ts
 @Service()
 export class UserClient {
-    private readonly http = inject(HttpClient);
+	private readonly http = inject(HttpClient);
 
-    getUsers() {
-        return this.http.get<User[]>('/api/users');
-    }
+	getUsers() {
+		return this.http.get<User[]>("/api/users");
+	}
 }
 ```
 
@@ -78,12 +78,12 @@ Does it transform API data into a view model? Then maybe it is a `UserMapper` or
 ```ts
 @Service()
 export class UserMapper {
-    toViewModel(user: User): UserViewModel {
-        return {
-            name: `${user.firstName} ${user.lastName}`,
-            avatarUrl: user.avatar_url,
-        };
-    }
+	toViewModel(user: User): UserViewModel {
+		return {
+			name: `${user.firstName} ${user.lastName}`,
+			avatarUrl: user.avatar_url,
+		};
+	}
 }
 ```
 
@@ -92,7 +92,7 @@ Does it hold state? Then maybe it is a `UserStore`.
 ```ts
 @Service()
 export class UserStore {
-    readonly selectedUser = signal<User | null>(null);
+	readonly selectedUser = signal<User | null>(null);
 }
 ```
 
@@ -118,7 +118,7 @@ The second thing that bothers me is that `@Service()` is mostly positioned as a 
 move on.
 
 ```ts
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class SomeService {}
 ```
 
@@ -131,9 +131,11 @@ injectable symbol, I usually start here:
 export class UserStore {}
 
 @Component({
-    selector: 'app-user-page',
-    template: `...`,
-    providers: [UserStore],
+	selector: "app-user-page",
+	template: `
+		...
+	`,
+	providers: [UserStore],
 })
 export class UserPage {}
 ```
@@ -142,11 +144,11 @@ or here:
 
 ```ts
 export const userRoutes: Routes = [
-    {
-        path: 'users',
-        providers: [UserStore],
-        loadComponent: () => import('./user-page'),
-    },
+	{
+		path: "users",
+		providers: [UserStore],
+		loadComponent: () => import("./user-page"),
+	},
 ];
 ```
 
@@ -154,8 +156,8 @@ or sometimes at a Directive level:
 
 ```ts
 @Directive({
-    selector: '[userSelection]',
-    providers: [UserSelectionStore],
+	selector: "[userSelection]",
+	providers: [UserSelectionStore],
 })
 export class UserSelectionDirective {}
 ```
@@ -177,21 +179,21 @@ that is the direction I want to encourage more.
 I am not saying root providers are bad. Some things are absolutely root-level things.
 
 ```ts
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AuthClient {}
 ```
 
 Sure. API clients talk to the backend and usually do not hold component-level state. Root can make sense there.
 
 ```ts
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class FeatureFlagClient {}
 ```
 
 Sure. Flags can be loaded as configuration once and used as a singleton.
 
 ```ts
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AnalyticsTracker {}
 ```
 
@@ -204,19 +206,19 @@ architecture.
 ```ts
 @Service()
 export class UserService {
-    private readonly http = inject(HttpClient);
-    private readonly router = inject(Router);
-    private readonly toast = inject(ToastService);
+	private readonly http = inject(HttpClient);
+	private readonly router = inject(Router);
+	private readonly toast = inject(ToastService);
 
-    readonly selectedUser = signal<User | null>(null);
+	readonly selectedUser = signal<User | null>(null);
 
-    getUsers() {}
-    createUser() {}
-    deleteUser() {}
-    mapUser() {}
-    canEditUser() {}
-    navigateToUser() {}
-    showUserCreatedToast() {}
+	getUsers() {}
+	createUser() {}
+	deleteUser() {}
+	mapUser() {}
+	canEditUser() {}
+	navigateToUser() {}
+	showUserCreatedToast() {}
 }
 ```
 
@@ -229,13 +231,13 @@ This is where I agree with some of the other folks who are not excited about thi
 We already have this:
 
 ```ts
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class Authenticator {
-    private readonly authClient = inject(AuthClient);
+	private readonly authClient = inject(AuthClient);
 
-    login(credentials: Credentials) {
-        return this.authClient.login(credentials);
-    }
+	login(credentials: Credentials) {
+		return this.authClient.login(credentials);
+	}
 }
 ```
 
@@ -244,11 +246,11 @@ And now we have this:
 ```ts
 @Service()
 export class Authenticator {
-    private readonly authClient = inject(AuthClient);
+	private readonly authClient = inject(AuthClient);
 
-    login(credentials: Credentials) {
-        return this.authClient.login(credentials);
-    }
+	login(credentials: Credentials) {
+		return this.authClient.login(credentials);
+	}
 }
 ```
 
@@ -271,7 +273,7 @@ For local state, I still prefer this:
 export class LocalDraftStore {}
 
 @Component({
-    providers: [LocalDraftStore],
+	providers: [LocalDraftStore],
 })
 export class DraftEditor {}
 ```
@@ -305,7 +307,7 @@ export class UserStore {}
 This is injectable too. Great.
 
 ```ts
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class Authenticator {}
 ```
 

@@ -102,8 +102,8 @@ export function SuccessAlert(props: AlertPropsWithoutSeverity) {
 ```
 
 <em>
-	<code>SuccessAlert</code> is now easier to use and maintains type definitions
-	for every other prop than `severity`
+	<code>SuccessAlert</code> is now easier to use and maintains type
+	definitions for every other prop than `severity`
 </em>
 
 ## Problem
@@ -270,7 +270,7 @@ But this would not work because of how Angular resolves Inputs. Here's the over-
 We can work around this with two steps:
 
 - Duplicate `map` Input on `NgtsEnvironmentMap` (similarly, we'll need to duplicate `background` Input on `NgtsEnvironmentCube`)
-  > Which Input needs to be duplicated is varied on a case-by-case basis.
+    > Which Input needs to be duplicated is varied on a case-by-case basis.
 - Implement a `patch` method in our `NgtsEnvironmentInputs` service
 
 ```ts

@@ -140,19 +140,19 @@ export class Car {
 
 - Create a `Signal` to store the 3D model data
 - Set up an `effect` to re-fetch if the input changes
-  - Support Array input, Directory input, or single input
+    - Support Array input, Directory input, or single input
 - Allow consumers to specify whether they want to use `DRACOLoader` and/or `MeshoptDecoder`
 - Support for preloading external assets **OUTSIDE** of Angular building blocks
 
-  ```ts
-  injectNgtsGLTFLoader.preload(() => "assets/car.glb");
+    ```ts
+    injectNgtsGLTFLoader.preload(() => "assets/car.glb");
 
-  @Component({})
-  export class Car {
-  	#model = injectNgtsGLTFLoader(() => "assets/car.glb");
-  	scene = computed(() => this.#model()?.scene);
-  }
-  ```
+    @Component({})
+    export class Car {
+    	#model = injectNgtsGLTFLoader(() => "assets/car.glb");
+    	scene = computed(() => this.#model()?.scene);
+    }
+    ```
 
 In addition, the base `injectNgtLoader()` (which `injectNgtsGLTFLoader` utilizes) handles in-memory cache so the consumers
 don't have to load the same asset twice.

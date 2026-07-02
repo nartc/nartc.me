@@ -478,10 +478,10 @@ class Scene {
 - We import `injectNgtStore` and `NgtArgs` from `angular-three`
 - We add `NgtArgs` to `imports` array to make `*args` directive available to our template
 - We call `injectNgtStore` to grab the internal Angular Three store object via DI
-  - `camera` is the default camera. `this.store.select()` returns a [Signal](https://angular.io/guide/signals)
-  - `domElement` is the DOM element from the `WebGLRenderer`. `this.store.select()` accepts multiple arguments to select nested objects.
+    - `camera` is the default camera. `this.store.select()` returns a [Signal](https://angular.io/guide/signals)
+    - `domElement` is the DOM element from the `WebGLRenderer`. `this.store.select()` accepts multiple arguments to select nested objects.
 - We render `ngt-orbit-controls` and pass `camera()` along with `domElement()` to `*args`
-  - This is equivalent to `new OrbitControls(camera, domElement)`
+    - This is equivalent to `new OrbitControls(camera, domElement)`
 
 Back to our running application and BOOM 💥, we can grab the scene, rotate it around, and zoom in/out
 

@@ -2,7 +2,8 @@
 
 @theme {
 	--font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-	--font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+	--font-mono:
+		"DM Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
 		"Liberation Mono", "Courier New", monospace;
 	--color-primary: var(--primary);
 	--color-secondary: var(--secondary);
@@ -42,7 +43,8 @@
 		--gray-dark: var(--color-neutral-300);
 		--code-background: var(--color-gray-800);
 		--table-even-row: var(--color-neutral-700);
-		--shadow: 0 10px 15px -3px rgb(255 255 255 / 0.1),
+		--shadow:
+			0 10px 15px -3px rgb(255 255 255 / 0.1),
 			0 4px 6px -2px rgb(255 255 255 / 0.05);
 	}
 }

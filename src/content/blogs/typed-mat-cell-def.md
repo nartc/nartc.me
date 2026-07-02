@@ -85,7 +85,10 @@ import { Observable } from "rxjs";
 })
 export class TypeSafeMatCellDef<T> extends MatCellDef {
 	// leveraging syntactic-sugar syntax when we use *matCellDef
-	@Input() matCellDefDataSource: T[] | Observable<T[]> | MatTableDataSource<T>;
+	@Input() matCellDefDataSource:
+		| T[]
+		| Observable<T[]>
+		| MatTableDataSource<T>;
 
 	// ngTemplateContextGuard flag to help with the Language Service
 	static ngTemplateContextGuard<T>(
@@ -109,11 +112,11 @@ Let’s walk over each piece in this **Directive**
 ### The Patch
 
 - `@Input() matCellDefDataSource: T[] | Observable<T[]> | MatTableDataSource<T>;` Although we do make our **Directive** to accept a type parameter `<T>`, we will never actually provide the type for the **Directive** directly since the instantiation of directives (or most building blocks in **Angular**) is **Angular** responsibility. This `Input` acts purely as a way for us to pass in the type information. Another thing to note here is that the name of the `@Input()`, we leverage another hidden feature of **Angular**.
-  - If we name the Inputs of a **Structure Directive** prefixed with the selector, we can use the short-hand syntax when we use this **Directive**
-  ```html
-  <div *ngFor="let item of list;trackBy: trackByFn"></div>
-  ```
-  - `trackBy` here is actually `@Input() ngForOfTrackBy`
+    - If we name the Inputs of a **Structure Directive** prefixed with the selector, we can use the short-hand syntax when we use this **Directive**
+    ```html
+    <div *ngFor="let item of list;trackBy: trackByFn"></div>
+    ```
+    - `trackBy` here is actually `@Input() ngForOfTrackBy`
 - `ngTemplateContextGuard` is a [TypeScript Type Guard](https://www.typescriptlang.org/docs/handbook/advanced-types.html#user-defined-type-guards). Here, we essentially say “ctx is of this type. Trust me TypeScript”
 
 All that is left to do is to declare our `TypeSafeMatCellDef` directive.

@@ -174,7 +174,9 @@ export class CounterEffects {
 			switchMap(([{ multiplier }, currentValue]) =>
 				// delay 1s to simulate async task
 				timer(1000).pipe(
-					map(() => multiplyBySuccess({ value: currentValue * multiplier })),
+					map(() =>
+						multiplyBySuccess({ value: currentValue * multiplier }),
+					),
 				),
 			),
 		),
@@ -274,7 +276,9 @@ export class CounterEffects {
 		this.actions$.pipe(
 			// using multiplyBy.trigger
 			ofType(CounterActions.multiplyBy.trigger),
-			concatLatestFrom(() => this.store.select(CounterSelectors.selectValue)),
+			concatLatestFrom(() =>
+				this.store.select(CounterSelectors.selectValue),
+			),
 			// switchMap to a mock side-effect (timer)
 			switchMap(([{ multiplier }, currentValue]) =>
 				// delay 1s to simulate async task

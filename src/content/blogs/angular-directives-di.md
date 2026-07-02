@@ -150,7 +150,7 @@ What if we add the `cursor: pointer` fix to different 3D objects that might not 
 Let's re-assert what we need and think of a different approach 🤔
 
 - We need to listen to `(pointerover)` and `(pointerout)` events on 3D Objects
-  > This is only applicable to Angular Three, but the thought process for different projects/use-cases is the same.
+    > This is only applicable to Angular Three, but the thought process for different projects/use-cases is the same.
 - We need to change the style of a global object (`document.body`)
 - We need to do this for any 3D objects
 - We want to be able to declaratively add/remove this functionality (`cursor:pointer`)
@@ -428,20 +428,20 @@ That's it! Now we can use `cursorPointer` on `ngt-mesh` and see the result:
 @Component({
 	selector: "ngt-cube",
 	template: `
-        <ngt-soba-box
-            #sobaBox
-            cursorPointer
-            [ngtBoxHelper]="['black']"
-            (animateReady)="onAnimateReady(sobaBox.object)"
-            (click)="active = !active"
-            (pointerover)="hover = true"
-            (pointerout)="hover = false"
-            [isMaterialArray]="true"
-            [scale]="active ? [1.5, 1.5, 1.5] : [1, 1,1]"
-        >
-            <ngt-cube-materials [hover]="hover"></ngt-cube-materials>
-        </ngt-soba-box>
-    `,
+		<ngt-soba-box
+			#sobaBox
+			cursorPointer
+			[ngtBoxHelper]="['black']"
+			(animateReady)="onAnimateReady(sobaBox.object)"
+			(click)="active = !active"
+			(pointerover)="hover = true"
+			(pointerout)="hover = false"
+			[isMaterialArray]="true"
+			[scale]="active ? [1.5, 1.5, 1.5] : [1, 1, 1]"
+		>
+			<ngt-cube-materials [hover]="hover"></ngt-cube-materials>
+		</ngt-soba-box>
+	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CubeComponent {

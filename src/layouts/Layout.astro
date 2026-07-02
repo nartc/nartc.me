@@ -91,7 +91,7 @@ const fullImageUrl = ogImage.startsWith("http")
 				) : (
 					<div class="grid grid-cols-1 gap-x-4 lg:grid-cols-4">
 						<aside class="col-span-4 lg:col-span-1">
-							<div class="relative max-w-full overflow-hidden rounded p-4 shadow-common lg:max-w-sm">
+							<div class="shadow-common relative max-w-full overflow-hidden rounded p-4 lg:max-w-sm">
 								<Avatar />
 								<Info />
 								<Navigation />
@@ -100,7 +100,7 @@ const fullImageUrl = ogImage.startsWith("http")
 							</div>
 						</aside>
 						<main class="col-span-4 lg:col-span-3">
-							<div class="lg:max-h-228 overflow-hidden rounded p-4 shadow-common lg:overflow-auto">
+							<div class="shadow-common overflow-hidden rounded p-4 lg:max-h-228 lg:overflow-auto">
 								<slot />
 							</div>
 						</main>

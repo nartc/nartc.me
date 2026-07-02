@@ -89,12 +89,12 @@ const cube = new THREE.Mesh(geometry, material);
 - Geometries in THREE.js accept positional parameters (i.e: construction arguments). These parameters are sent to the GPU to build up the vertices that determine the shape of this object.
   `new THREE.BoxGeometry(1, 1, 1)` tells the GPU to build a cube with `[width: 1, height: 1, depth: 1]`.
 - Materials in THREE.js accept object paramters. These parameters are sent to the shader on every frame so they are safe to be dynamically updated anytime.
-  ```js
-  const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
-  // is pretty much the same as
-  const material = new THREE.MeshBasicMaterial();
-  material.color.setHex(0x00ff00);
-  ```
+    ```js
+    const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+    // is pretty much the same as
+    const material = new THREE.MeshBasicMaterial();
+    material.color.setHex(0x00ff00);
+    ```
 
 Next, let's talk about `angular-three`
 
@@ -234,8 +234,8 @@ By adding an **Attribute Binding** and a **Property Binding** to our template, t
 - A new `consts` array is generated. Notice how our `data-dummy=chau` becomes `["data-dummy", "chau"]` and how it is in the `0` position of the `consts` array. `consts` holds more information than just Attribute Bindings but we will not get into that in this blog post.
 - `elementStart` call for `"span"` is invoked with an additional argument `0`. Notice how this is the same index as the `data-dummy=chau` attribute in the `consts` array. This means that Angular is able to set the attribute `data-dummy` to the `HTMLSpanElement`, **at the time the element is instantiated**, during the `Create` phase.
 - New instructions, `advance` and `property`, are generated in the `Update` phase.
-  - `advance` tells Angular to go to the `Node` with this index (i.e: `3`)
-  - `property` is responsible for **Property Binding**. Here, `property` is invoked with `"foo"` and `ctx.text` where `foo` is the name of our `ChildCmp` Input and `ctx.text` is `AppComponent.text` field.
+    - `advance` tells Angular to go to the `Node` with this index (i.e: `3`)
+    - `property` is responsible for **Property Binding**. Here, `property` is invoked with `"foo"` and `ctx.text` where `foo` is the name of our `ChildCmp` Input and `ctx.text` is `AppComponent.text` field.
 
 An important point to note is that `property` instruction is part of the `Update` phase which means that **Property Binding** does not happen until the `Update` phase. To many Angular developers, this is commonly known as _"when the Change Detection runs and updates the template's bindings"_. As a side note, we can connect this knowledge back to _"When is an Input resolved in Angular component?"_, it actually makes more sense now, doesn't it?
 

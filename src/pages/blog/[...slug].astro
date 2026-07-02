@@ -42,7 +42,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	tags={entry.data.tags}
 >
 	<a
-		class="home-link inline-block cursor-pointer rounded-full border border-gray-300 px-4 py-2 transition-colors duration-200 ease-in-out hover:text-primary lg:fixed lg:left-1"
+		class="home-link hover:text-primary inline-block cursor-pointer rounded-full border border-gray-300 px-4 py-2 transition-colors duration-200 ease-in-out lg:fixed lg:left-1"
 		href="/"
 	>
 		All Blogs
@@ -68,7 +68,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 			entry.data.tags.map((tag, index) => (
 				<a
 					class:list={[
-						"tag-link cursor-pointer rounded-full border border-text px-4 py-2 text-center transition-colors duration-200 ease-in-out hover:text-primary",
+						"tag-link border-text hover:text-primary cursor-pointer rounded-full border px-4 py-2 text-center transition-colors duration-200 ease-in-out",
 						{ "ml-1": index !== 0 },
 					]}
 					href={"/tag/" + tag.toLowerCase()}
@@ -112,7 +112,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	.blog-content h3,
 	.blog-content h4,
 	.blog-content h5 {
-		@apply mb-2 mt-8;
+		@apply mt-8 mb-2;
 	}
 
 	.blog-content h1 {
@@ -161,8 +161,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	}
 
 	.blog-content code {
-		font-family: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
-			Consolas, "Liberation Mono", "Courier New", monospace;
+		font-family:
+			"DM Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+			"Liberation Mono", "Courier New", monospace;
 	}
 
 	.blog-content a:not([class$="-link"]) {
@@ -171,7 +172,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	}
 
 	.blog-content iframe {
-		@apply mx-auto mb-2 mt-4 min-h-full max-w-full;
+		@apply mx-auto mt-4 mb-2 min-h-full max-w-full;
 	}
 
 	.blog-content iframe + p {
@@ -208,7 +209,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 
 	.blog-content li,
 	.blog-content p {
-		@apply text-lg font-light leading-7;
+		@apply text-lg leading-7 font-light;
 	}
 
 	.blog-content p {
@@ -258,7 +259,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	}
 
 	.blog-content :not(pre) > code {
-		@apply break-words rounded tracking-tight;
+		@apply rounded tracking-tight break-words;
 		background-color: var(--code-background);
 		color: var(--secondary);
 		padding: 0.15rem;
@@ -344,7 +345,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	.blog-content ul[role="tablist"] {
 		--sl-color-gray-5: var(--gray-light);
 		list-style-type: none;
-		@apply mx-0 mb-0 mt-4;
+		@apply mx-0 mt-4 mb-0;
 	}
 
 	.blog-content
@@ -359,7 +360,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	}
 
 	.blog-content article.card p.title {
-		@apply mb-0 mt-0;
+		@apply mt-0 mb-0;
 	}
 
 	.blog-content article.card div.body {

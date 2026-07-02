@@ -7,7 +7,7 @@ const currentPath = pathname.slice(1);
 	<a
 		href="/"
 		class:list={[
-			"mb-0 cursor-pointer transition-colors duration-200 ease-in-out hover:text-primary hover:underline lg:mb-2",
+			"hover:text-primary mb-0 cursor-pointer transition-colors duration-200 ease-in-out hover:underline lg:mb-2",
 			{ "text-primary underline": currentPath === "" },
 		]}
 	>
@@ -16,7 +16,7 @@ const currentPath = pathname.slice(1);
 	<a
 		href="/uses/"
 		class:list={[
-			"mb-0 cursor-pointer transition-colors duration-200 ease-in-out hover:text-primary hover:underline lg:mb-2",
+			"hover:text-primary mb-0 cursor-pointer transition-colors duration-200 ease-in-out hover:underline lg:mb-2",
 			{ "text-primary underline": currentPath === "uses/" },
 		]}
 	>
@@ -25,14 +25,14 @@ const currentPath = pathname.slice(1);
 	<a
 		href="/about/"
 		class:list={[
-			"mb-0 cursor-pointer transition-colors duration-200 ease-in-out hover:text-primary hover:underline lg:mb-2",
+			"hover:text-primary mb-0 cursor-pointer transition-colors duration-200 ease-in-out hover:underline lg:mb-2",
 			{ "text-primary underline": currentPath === "about/" },
 		]}
 	>
 		About Me
 	</a>
 	<a
-		class="mb-0 ml-2 cursor-pointer transition-colors duration-200 ease-in-out hover:text-primary hover:underline lg:mb-2 lg:ml-0"
+		class="hover:text-primary mb-0 ml-2 cursor-pointer transition-colors duration-200 ease-in-out hover:underline lg:mb-2 lg:ml-0"
 		href="https://hackmd.io/@0sCkvgiFQNm2fLdxLu5M8g/bio"
 		target="_blank"
 		rel="noopener"
@@ -40,7 +40,7 @@ const currentPath = pathname.slice(1);
 		Bio
 	</a>
 	<a
-		class="mb-0 ml-2 cursor-pointer transition-colors duration-200 ease-in-out hover:text-primary hover:underline lg:mb-2 lg:ml-0"
+		class="hover:text-primary mb-0 ml-2 cursor-pointer transition-colors duration-200 ease-in-out hover:underline lg:mb-2 lg:ml-0"
 		href="https://nartc.me/feed.xml"
 		target="_blank"
 		rel="noopener"

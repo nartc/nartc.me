@@ -25,14 +25,14 @@ At its simplest form, content projection allows you to insert content from a par
 
 ```angular-ts
 @Component({
-    selector: 'app-card',
-    template: `
-        <div class="card">
-            <div class="card-body">
-                <ng-content />
-            </div>
-        </div>
-    `
+	selector: "app-card",
+	template: `
+		<div class="card">
+			<div class="card-body">
+				<ng-content />
+			</div>
+		</div>
+	`,
 })
 export class Card {}
 ```
@@ -42,8 +42,8 @@ and you would use it like this
 ```angular-html
 <!-- parent.html -->
 <app-card>
-    <h2>Card title</h2>
-    <p>This content will be projected</p>
+	<h2>Card title</h2>
+	<p>This content will be projected</p>
 </app-card>
 ```
 
@@ -52,19 +52,18 @@ and you would use it like this
 Recent Angular versions have introduced the ability to provide a default fallback for `<ng-content />` by declaring the default content in between `<ng-content></ng-content>` tag
 
 ```angular-ts
-
 @Component({
-    selector: 'app-card',
-    template: `
-        <div class="card">
-            <div class="card-body">
-                <ng-content>
-                    <!-- This will show if nothing is projected -->
-                    <p>No content was provided</p>
-                </ng-content>
-            </div>
-        </div>
-    `
+	selector: "app-card",
+	template: `
+		<div class="card">
+			<div class="card-body">
+				<ng-content>
+					<!-- This will show if nothing is projected -->
+					<p>No content was provided</p>
+				</ng-content>
+			</div>
+		</div>
+	`,
 })
 export class Card {}
 ```
@@ -75,20 +74,20 @@ For more complex components, you might want to project different content into di
 
 ```angular-ts
 @Component({
-    selector: 'app-card',
-    template: `
-        <div class="card">
-            <div class="card-header">
-                <ng-content select="[card-title]" />
-            </div>
-            <div class="card-body">
-                <ng-content select="[card-content]" />
-            </div>
-            <div class="card-footer">
-                <ng-content select="[card-footer]" />
-            </div>
-        </div>
-    `
+	selector: "app-card",
+	template: `
+		<div class="card">
+			<div class="card-header">
+				<ng-content select="[card-title]" />
+			</div>
+			<div class="card-body">
+				<ng-content select="[card-content]" />
+			</div>
+			<div class="card-footer">
+				<ng-content select="[card-footer]" />
+			</div>
+		</div>
+	`,
 })
 export class Card {}
 ```
@@ -98,11 +97,11 @@ and you would use it like this
 ```angular-html
 <!-- parent.html -->
 <app-card>
-    <h2 card-title>My Card Title</h2>
-    <div card-content>
-        <p>This is the main content of the card.</p>
-    </div>
-    <button card-footer>Read More</button>
+	<h2 card-title>My Card Title</h2>
+	<div card-content>
+		<p>This is the main content of the card.</p>
+	</div>
+	<button card-footer>Read More</button>
 </app-card>
 ```
 
@@ -112,20 +111,20 @@ Considering the following component:
 
 ```angular-ts
 @Component({
-    selector: 'app-card',
-    template: `
-        <div class="card">
-            <div class="card-header">
-                <ng-content select="app-card-title" />
-            </div>
-            <div class="card-body">
-                <ng-content select="app-card-body" />
-            </div>
-            <div class="card-footer">
-                <ng-content select="app-card-footer" />
-            </div>
-        </div>
-    `
+	selector: "app-card",
+	template: `
+		<div class="card">
+			<div class="card-header">
+				<ng-content select="app-card-title" />
+			</div>
+			<div class="card-body">
+				<ng-content select="app-card-body" />
+			</div>
+			<div class="card-footer">
+				<ng-content select="app-card-footer" />
+			</div>
+		</div>
+	`,
 })
 export class Card {}
 ```
@@ -156,32 +155,32 @@ A common use-case of `<ng-template />` is to provide custom template for list co
 
 ```angular-ts
 @Component({
-    selector: 'app-table',
-    template: `
-        @for (item of items(); track item.id) {
-            @if (itemTmpl(); as itemTmpl) {
-                <ng-container
-                    [ngTemplateOutlet]="itemTmpl"
-                    [ngTemplateOutletContext]="{ $implicit: item }"
-                />
-            } @else {
-                <ng-container
-                    [ngTemplateOutlet]="defaultContent"
-                    [ngTemplateOutletContext]="{ $implicit: item }"
-                />
-            }
-        }
+	selector: "app-table",
+	template: `
+		@for (item of items(); track item.id) {
+			@if (itemTmpl(); as itemTmpl) {
+				<ng-container
+					[ngTemplateOutlet]="itemTmpl"
+					[ngTemplateOutletContext]="{ $implicit: item }"
+				/>
+			} @else {
+				<ng-container
+					[ngTemplateOutlet]="defaultContent"
+					[ngTemplateOutletContext]="{ $implicit: item }"
+				/>
+			}
+		}
 
-        <ng-template #defaultContent let-item>
-            <p>{{ item.id }}</p>
-        </ng-template>
-    `,
-    imports: [NgTemplateOutlet]
+		<ng-template #defaultContent let-item>
+			<p>{{ item.id }}</p>
+		</ng-template>
+	`,
+	imports: [NgTemplateOutlet],
 })
 export class Table {
-    readonly items = input<Item[]>([]);
+	readonly items = input<Item[]>([]);
 
-    protected readonly itemTmpl = contentChild(TemplateRef);
+	protected readonly itemTmpl = contentChild(TemplateRef);
 }
 ```
 
@@ -191,9 +190,9 @@ and you would use it like this
 <!-- parent.html -->
 <app-table [items]="employees" />
 <app-table [items]="employees">
-    <ng-template let-employee>
-        <!-- your custom item template goes here -->
-    </ng-template>
+	<ng-template let-employee>
+		<!-- your custom item template goes here -->
+	</ng-template>
 </app-table>
 ```
 
@@ -203,29 +202,29 @@ In lieu of content project, `<ng-template />` allows for conditional content pro
 
 ```angular-ts
 @Component({
-    selector: 'app-card',
-    template: `
-        <div class="card">
-            <div class="card-header">
-                <ng-content select="app-card-title" />
-            </div>
-            <div class="card-body">
-                @if (isCompact()) {
-                    <ng-content select="app-card-body" />
-                } @else {
-                    <div class="card-body-fancy">
-                        <ng-content select="app-card-body" />
-                    </div>
-                }
-            </div>
-            <div class="card-footer">
-                <ng-content select="app-card-footer" />
-            </div>
-        </div>
-    `
+	selector: "app-card",
+	template: `
+		<div class="card">
+			<div class="card-header">
+				<ng-content select="app-card-title" />
+			</div>
+			<div class="card-body">
+				@if (isCompact()) {
+					<ng-content select="app-card-body" />
+				} @else {
+					<div class="card-body-fancy">
+						<ng-content select="app-card-body" />
+					</div>
+				}
+			</div>
+			<div class="card-footer">
+				<ng-content select="app-card-footer" />
+			</div>
+		</div>
+	`,
 })
 export class Card {
-    isCompact = input(true);
+	isCompact = input(true);
 }
 ```
 
@@ -235,34 +234,34 @@ The way to solve this is to use `<ng-template />`
 
 ```angular-ts
 @Component({
-    selector: 'app-card',
-    template: `
-        <div class="card">
-            <div class="card-header">
-                <ng-content select="app-card-title" />
-            </div>
-            <div class="card-body">
-                @if (isCompact()) {
-                    <ng-container [ngTemplateOutlet]="bodyTmpl" />
-                } @else {
-                    <div class="card-body-fancy">
-                        <ng-container [ngTemplateOutlet]="bodyTmpl" />
-                    </div>
-                }
-            </div>
-            <div class="card-footer">
-                <ng-content select="app-card-footer" />
-            </div>
-        </div>
+	selector: "app-card",
+	template: `
+		<div class="card">
+			<div class="card-header">
+				<ng-content select="app-card-title" />
+			</div>
+			<div class="card-body">
+				@if (isCompact()) {
+					<ng-container [ngTemplateOutlet]="bodyTmpl" />
+				} @else {
+					<div class="card-body-fancy">
+						<ng-container [ngTemplateOutlet]="bodyTmpl" />
+					</div>
+				}
+			</div>
+			<div class="card-footer">
+				<ng-content select="app-card-footer" />
+			</div>
+		</div>
 
-        <ng-template #bodyTmpl>
-            <ng-content select="app-card-body" />
-        </ng-template>
-    `,
-    imports: [NgTemplateOutlet]
+		<ng-template #bodyTmpl>
+			<ng-content select="app-card-body" />
+		</ng-template>
+	`,
+	imports: [NgTemplateOutlet],
 })
 export class Card {
-    isCompact = input(true);
+	isCompact = input(true);
 }
 ```
 
@@ -273,36 +272,35 @@ Now that we've covered the basics, let's address the issue. To quickly point out
 ```angular-html
 <!-- table-example.html -->
 <table mat-table [dataSource]="dataSource" class="mat-elevation-z8">
-
-    <!--- Note that these columns can be defined in any order.
+	<!--- Note that these columns can be defined in any order.
             The actual rendered columns are set as a property on the row definition" -->
 
-    <!-- Position Column -->
-    <ng-container matColumnDef="position">
-        <th mat-header-cell *matHeaderCellDef> No. </th>
-        <td mat-cell *matCellDef="let element"> {{element.position}} </td>
-    </ng-container>
+	<!-- Position Column -->
+	<ng-container matColumnDef="position">
+		<th mat-header-cell *matHeaderCellDef>No.</th>
+		<td mat-cell *matCellDef="let element">{{ element.position }}</td>
+	</ng-container>
 
-    <!-- Name Column -->
-    <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef> Name </th>
-        <td mat-cell *matCellDef="let element"> {{element.name}} </td>
-    </ng-container>
+	<!-- Name Column -->
+	<ng-container matColumnDef="name">
+		<th mat-header-cell *matHeaderCellDef>Name</th>
+		<td mat-cell *matCellDef="let element">{{ element.name }}</td>
+	</ng-container>
 
-    <!-- Weight Column -->
-    <ng-container matColumnDef="weight">
-        <th mat-header-cell *matHeaderCellDef> Weight </th>
-        <td mat-cell *matCellDef="let element"> {{element.weight}} </td>
-    </ng-container>
+	<!-- Weight Column -->
+	<ng-container matColumnDef="weight">
+		<th mat-header-cell *matHeaderCellDef>Weight</th>
+		<td mat-cell *matCellDef="let element">{{ element.weight }}</td>
+	</ng-container>
 
-    <!-- Symbol Column -->
-    <ng-container matColumnDef="symbol">
-        <th mat-header-cell *matHeaderCellDef> Symbol </th>
-        <td mat-cell *matCellDef="let element"> {{element.symbol}} </td>
-    </ng-container>
+	<!-- Symbol Column -->
+	<ng-container matColumnDef="symbol">
+		<th mat-header-cell *matHeaderCellDef>Symbol</th>
+		<td mat-cell *matCellDef="let element">{{ element.symbol }}</td>
+	</ng-container>
 
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+	<tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+	<tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
 </table>
 ```
 
@@ -310,17 +308,21 @@ Imagine I like to have a `MyTable` component
 
 ```angular-ts
 @Component({
-    selector: 'my-table',
-    template: `
-        <div class="my-table-container">
-            <table mat-table [dataSource]="dataSource()" class="mat-elevation-z8">
-                <ng-content />
-            </table>
-        </div>
-    `
+	selector: "my-table",
+	template: `
+		<div class="my-table-container">
+			<table
+				mat-table
+				[dataSource]="dataSource()"
+				class="mat-elevation-z8"
+			>
+				<ng-content />
+			</table>
+		</div>
+	`,
 })
 export class MyTable {
-    dataSource = input<any[]>([]);
+	dataSource = input<any[]>([]);
 }
 ```
 
@@ -329,36 +331,35 @@ And I would use it like this
 ```angular-html
 <!-- table-example.html -->
 <my-table [dataSource]="dataSource">
-
-    <!--- Note that these columns can be defined in any order.
+	<!--- Note that these columns can be defined in any order.
             The actual rendered columns are set as a property on the row definition" -->
 
-    <!-- Position Column -->
-    <ng-container matColumnDef="position">
-        <th mat-header-cell *matHeaderCellDef> No. </th>
-        <td mat-cell *matCellDef="let element"> {{element.position}} </td>
-    </ng-container>
+	<!-- Position Column -->
+	<ng-container matColumnDef="position">
+		<th mat-header-cell *matHeaderCellDef>No.</th>
+		<td mat-cell *matCellDef="let element">{{ element.position }}</td>
+	</ng-container>
 
-    <!-- Name Column -->
-    <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef> Name </th>
-        <td mat-cell *matCellDef="let element"> {{element.name}} </td>
-    </ng-container>
+	<!-- Name Column -->
+	<ng-container matColumnDef="name">
+		<th mat-header-cell *matHeaderCellDef>Name</th>
+		<td mat-cell *matCellDef="let element">{{ element.name }}</td>
+	</ng-container>
 
-    <!-- Weight Column -->
-    <ng-container matColumnDef="weight">
-        <th mat-header-cell *matHeaderCellDef> Weight </th>
-        <td mat-cell *matCellDef="let element"> {{element.weight}} </td>
-    </ng-container>
+	<!-- Weight Column -->
+	<ng-container matColumnDef="weight">
+		<th mat-header-cell *matHeaderCellDef>Weight</th>
+		<td mat-cell *matCellDef="let element">{{ element.weight }}</td>
+	</ng-container>
 
-    <!-- Symbol Column -->
-    <ng-container matColumnDef="symbol">
-        <th mat-header-cell *matHeaderCellDef> Symbol </th>
-        <td mat-cell *matCellDef="let element"> {{element.symbol}} </td>
-    </ng-container>
+	<!-- Symbol Column -->
+	<ng-container matColumnDef="symbol">
+		<th mat-header-cell *matHeaderCellDef>Symbol</th>
+		<td mat-cell *matCellDef="let element">{{ element.symbol }}</td>
+	</ng-container>
 
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+	<tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+	<tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
 </my-table>
 ```
 
@@ -376,26 +377,26 @@ Additionally, Angular Three has a concept of portal via `NgtPortal` which will c
 
 ```angular-html
 <ngt-canvas>
-    <ng-template canvasContent>
-        <!-- this will set the default camera on the root NGT_STORE -->
-        <ngts-perspective-camera [options]="{ makeDefault: true }" />
+	<ng-template canvasContent>
+		<!-- this will set the default camera on the root NGT_STORE -->
+		<ngts-perspective-camera [options]="{ makeDefault: true }" />
 
-        <ngt-portal>
-            <ng-template portalContent>
-                <!-- this will set the default camera on the layered NGT_STORE -->
-                <ngts-orthographic-camera [options]="{ makeDefault: true }" />
-            </ng-template>
-        </ngt-portal>
-    </ng-template>
+		<ngt-portal>
+			<ng-template portalContent>
+				<!-- this will set the default camera on the layered NGT_STORE -->
+				<ngts-orthographic-camera [options]="{ makeDefault: true }" />
+			</ng-template>
+		</ngt-portal>
+	</ng-template>
 </ngt-canvas>
 ```
 
 So depending on where you render things, the camera they use might be different and this makes the components robust in Angular Three. `NgtPortal` is what makes the following examples work
 
 <BlogImage
- src={ngtPortalDemo}
- format="gif"
- alt="Animated GIF of NgtPortal examples (Sorry for the low quality GIF)"
+	src={ngtPortalDemo}
+	format="gif"
+	alt="Animated GIF of NgtPortal examples (Sorry for the low quality GIF)"
 />
 
 ### Angular Three and Content Projection
@@ -409,18 +410,18 @@ You don't have to understand THREE.js to understand this section. The key point 
 
 <!-- they have an object in 3d space -->
 <ngt-mesh>
-    <!-- it is a cube/box -->
-    <ngt-box-geometry />
-    <!-- it has some material (styles) -->
-    <ngt-mesh-standard-material>
-        <!-- material has texture; kinda like CSS background-image -->
+	<!-- it is a cube/box -->
+	<ngt-box-geometry />
+	<!-- it has some material (styles) -->
+	<ngt-mesh-standard-material>
+		<!-- material has texture; kinda like CSS background-image -->
 
-        <!-- consumers can render a _offscreen_ Scene -->
-        <!-- then use RenderTexture to project the scene as the material's texture -->
-        <ngts-render-texture>
-            <!-- the offscreen scene -->
-        </ngts-render-texture>
-    </ngt-mesh-standard-material>
+		<!-- consumers can render a _offscreen_ Scene -->
+		<!-- then use RenderTexture to project the scene as the material's texture -->
+		<ngts-render-texture>
+			<!-- the offscreen scene -->
+		</ngts-render-texture>
+	</ngt-mesh-standard-material>
 </ngt-mesh>
 ```
 
@@ -431,11 +432,14 @@ With that in mind, you might be able to imagine how `NgtsRenderTexture` template
 ```angular-html
 <!-- render-texture.html -->
 
-<ngt-portal [container]="virtualScene" [state]="{ events: { compute: compute(), priority: eventPriority() } }">
-    <ng-template portalContent>
-        <!-- something something goes here -->
-        <!-- is it just ng-content or something else? -->
-    </ng-template>
+<ngt-portal
+	[container]="virtualScene"
+	[state]="{ events: { compute: compute(), priority: eventPriority() } }"
+>
+	<ng-template portalContent>
+		<!-- something something goes here -->
+		<!-- is it just ng-content or something else? -->
+	</ng-template>
 </ngt-portal>
 ```
 
@@ -454,30 +458,34 @@ Let's take a look at a more complete version of `NgtsRenderTexture` and `NgtPort
 ```angular-ts
 // portal.ts
 @Component({
-    selector: 'ngt-portal',
-    template: `
-        <!-- NgtPortal renders via ViewContainerRef instead -->
-    `,
+	selector: "ngt-portal",
+	template: `
+		<!-- NgtPortal renders via ViewContainerRef instead -->
+	`,
 })
 export class NgtPortal {
-    private contentRef = contentChild.required(NgtPortalContent, { read: TemplateRef });
-    private anchorRef = contentChild.required(NgtPortalContent, { read: ViewContainerRef });
+	private contentRef = contentChild.required(NgtPortalContent, {
+		read: TemplateRef,
+	});
+	private anchorRef = contentChild.required(NgtPortalContent, {
+		read: ViewContainerRef,
+	});
 
-    private injector = inject(Injector);
+	private injector = inject(Injector);
 
-    constructor() {
-        effect(() => {
-            // initialize the layered store
+	constructor() {
+		effect(() => {
+			// initialize the layered store
 
-            // when ready
-            const view = this.anchorRef().createEmbeddedView(
-                this.contentRef(),
-                // this is the context. Allows `let-injector="injector"` to be available
-                { injector: this.injector },
-                { injector: this.injector }
-            );
-        })
-    }
+			// when ready
+			const view = this.anchorRef().createEmbeddedView(
+				this.contentRef(),
+				// this is the context. Allows `let-injector="injector"` to be available
+				{ injector: this.injector },
+				{ injector: this.injector },
+			);
+		});
+	}
 }
 ```
 
@@ -511,20 +519,25 @@ Now, `NgtsRenderTexture` can be used like this
 ```angular-html
 <!-- scene-graph.html -->
 <ngt-mesh>
-    <ngt-box-geometry />
-    <ngt-mesh-standard-material>
-        <ngts-render-texture>
-            <ng-template renderTextureContent>
-                <!-- things rendered in here knows about the NgtPortal injector that NgtsRenderTexture abstracts -->
-                <!-- this camera is set as default camera for the NgtPortal store -->
-                <ngts-perspective-camera
-                    [options]="{ manual: true, makeDefault: true, aspect: 1, position: [0, 0, 5] }"
-                />
-                <!-- this color is set as the background for the portal scene -->
-                <ngt-color attach="background" *args="['orange']" />
-            </ng-template>
-        </ngts-render-texture>
-    </ngt-mesh-standard-material>
+	<ngt-box-geometry />
+	<ngt-mesh-standard-material>
+		<ngts-render-texture>
+			<ng-template renderTextureContent>
+				<!-- things rendered in here knows about the NgtPortal injector that NgtsRenderTexture abstracts -->
+				<!-- this camera is set as default camera for the NgtPortal store -->
+				<ngts-perspective-camera
+					[options]="{
+						manual: true,
+						makeDefault: true,
+						aspect: 1,
+						position: [0, 0, 5],
+					}"
+				/>
+				<!-- this color is set as the background for the portal scene -->
+				<ngt-color attach="background" *args="['orange']" />
+			</ng-template>
+		</ngts-render-texture>
+	</ngt-mesh-standard-material>
 </ngt-mesh>
 ```
 

@@ -1,6 +1,7 @@
 module.exports = {
 	semi: true,
 	useTabs: true,
+	tabWidth: 4,
 	htmlWhitespaceSensitivity: "ignore",
 	plugins: [
 		require.resolve("prettier-plugin-astro"),

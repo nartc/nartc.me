@@ -22,11 +22,11 @@ and visible. A consumer can look at a resource and decide what to do for each br
 
 ```angular-html
 @if (model.hasValue()) {
-    <app-car [model]="model.value()" />
+	<app-car [model]="model.value()" />
 } @else if (model.isLoading()) {
-    <app-car-placeholder />
+	<app-car-placeholder />
 } @else if (model.error(); as error) {
-    <app-car-error [error]="error" />
+	<app-car-error [error]="error" />
 }
 ```
 
@@ -48,28 +48,28 @@ Now put that in Angular Three. A car model usually starts with a path:
 The obvious implementation is for `app-car` to own the [GLTF](https://www.khronos.org/gltf/) resource.
 
 ```angular-ts
-import { Component, CUSTOM_ELEMENTS_SCHEMA, input } from '@angular/core';
-import { NgtArgs } from 'angular-three';
-import { gltfResource } from 'angular-three-soba/loaders';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, input } from "@angular/core";
+import { NgtArgs } from "angular-three";
+import { gltfResource } from "angular-three-soba/loaders";
 
 @Component({
-    selector: 'app-car',
-    imports: [NgtArgs],
-    schemas: [CUSTOM_ELEMENTS_SCHEMA],
-    template: `
-        @if (model.hasValue()) {
-            <ngt-primitive *args="[model.value().scene]" />
-        } @else if (model.isLoading()) {
-            <app-car-placeholder />
-        } @else if (model.error(); as error) {
-            <app-car-error [error]="error" />
-        }
-    `,
+	selector: "app-car",
+	imports: [NgtArgs],
+	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+	template: `
+		@if (model.hasValue()) {
+			<ngt-primitive *args="[model.value().scene]" />
+		} @else if (model.isLoading()) {
+			<app-car-placeholder />
+		} @else if (model.error(); as error) {
+			<app-car-error [error]="error" />
+		}
+	`,
 })
 export class Car {
-    path = input.required<string>();
+	path = input.required<string>();
 
-    protected model = gltfResource(() => this.path());
+	protected model = gltfResource(() => this.path());
 }
 ```
 
@@ -88,11 +88,11 @@ The pure Resource answer is to push the resource to the consumer and make `app-c
 
 ```angular-html
 @if (car.hasValue()) {
-    <app-car [model]="car.value()" />
+	<app-car [model]="car.value()" />
 } @else if (car.isLoading()) {
-    <app-car-placeholder />
+	<app-car-placeholder />
 } @else if (car.error(); as error) {
-    <app-car-error-in-showroom [error]="error" />
+	<app-car-error-in-showroom [error]="error" />
 }
 ```
 
@@ -100,7 +100,7 @@ Then `app-car` becomes simpler:
 
 ```angular-ts
 export class Car {
-    model = input.required<LoadedCarModel>();
+	model = input.required<LoadedCarModel>();
 }
 ```
 
@@ -150,11 +150,11 @@ Conceptually, `app-car` becomes something like this:
 
 ```angular-html
 @if (model.hasValue()) {
-    <ngt-primitive *args="[model.value().scene]" />
+	<ngt-primitive *args="[model.value().scene]" />
 } @else if (model.isLoading()) {
-    <app-car-placeholder />
+	<app-car-placeholder />
 } @else if (model.error(); as error) {
-    {{ throwError(error) }}
+	{{ throwError(error) }}
 }
 ```
 
@@ -234,7 +234,7 @@ So the conservative version is:
 
 ```angular-html
 @if (model.isLoading()) {
-    <app-car-placeholder />
+	<app-car-placeholder />
 }
 ```
 
@@ -245,9 +245,9 @@ For example, `app-car` could expose a loading template:
 
 ```angular-html
 <app-car path="/models/car.glb">
-    <ng-template loading>
-        <app-wireframe-car />
-    </ng-template>
+	<ng-template loading>
+		<app-wireframe-car />
+	</ng-template>
 </app-car>
 ```
 
@@ -255,7 +255,7 @@ Or with a structural directive shorthand:
 
 ```angular-html
 <app-car path="/models/car.glb">
-    <app-wireframe-car *loading />
+	<app-wireframe-car *loading />
 </app-car>
 ```
 
@@ -263,8 +263,8 @@ Same for a component-owned Resource error, if the component wants to keep errors
 
 ```angular-html
 <app-car path="/models/car.glb">
-    <app-car-loading *loading />
-    <app-car-error *error="let error" [error]="error" />
+	<app-car-loading *loading />
+	<app-car-error *error="let error" [error]="error" />
 </app-car>
 ```
 
@@ -297,13 +297,13 @@ boundary.
 
 ```angular-html
 @defer (on viewport) {
-    <app-product-scene />
+	<app-product-scene />
 } @placeholder {
-    <img src="/product-preview.webp" alt="Product preview" />
+	<img src="/product-preview.webp" alt="Product preview" />
 } @loading {
-    <p>Loading 3D viewer...</p>
+	<p>Loading 3D viewer...</p>
 } @error {
-    <p>Could not load the 3D viewer code.</p>
+	<p>Could not load the 3D viewer code.</p>
 }
 ```
 
