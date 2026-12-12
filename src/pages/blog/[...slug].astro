@@ -1,5 +1,8 @@
 ---
 import { getCollection, render, type CollectionEntry } from "astro:content";
+import type { MarkdownHeading } from "astro";
+import PostDetails from "../../components/PostDetails.astro";
+import PostOutline, { type Group } from "../../components/PostOutline.astro";
 import Layout from "../../layouts/Layout.astro";
 
 export async function getStaticPaths() {
@@ -21,7 +24,33 @@ export async function getStaticPaths() {
 	return paths;
 }
 const { entry, isProduction } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
+const groups = toOutline(headings);
+const details = { date: entry.data.publishedAt, tags: entry.data.tags };
+
+function toOutline(headings: readonly MarkdownHeading[]): Group[] {
+	const counts = new Map<string, number>();
+	for (const { slug } of headings)
+		counts.set(slug, (counts.get(slug) ?? 0) + 1);
+
+	const result: Group[] = [];
+	let parent: Group | undefined;
+	for (const { depth, text, slug } of headings) {
+		if (depth <= 2) parent = undefined;
+		if (depth !== 2 && depth !== 3) continue;
+		if (!text.trim() || !slug.trim() || counts.get(slug) !== 1) continue;
+		const link = { text: text.trim(), slug };
+		if (depth === 3 && parent) {
+			parent.children.push(link);
+		} else {
+			// H3-only articles and introductory H3s have no implied parent.
+			const group: Group = { ...link, children: [] };
+			result.push(group);
+			if (depth === 2) parent = group;
+		}
+	}
+	return result;
+}
 
 // Generate a description from the content if not available in frontmatter
 const description =
@@ -41,49 +70,39 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	publishedDate={entry.data.publishedAt}
 	tags={entry.data.tags}
 >
-	<a
-		class="home-link hover:text-primary inline-block cursor-pointer rounded-full border border-gray-300 px-4 py-2 transition-colors duration-200 ease-in-out lg:fixed lg:left-1"
-		href="/"
-	>
-		All Blogs
-	</a>
-	<h1
-		class="mb-6 text-center text-4xl font-bold"
-		transition:name={entry.id}
-		transition:animate="initial"
-	>
-		{entry.data.title}
-	</h1>
-
-	<section class="blog-content">
-		<Content />
-	</section>
-
-	<h4 class="mt-4 text-lg italic">
-		Published on {entry.data.publishedAt.toDateString()}
-	</h4>
-	<hr />
-	<div class="my-4 flex flex-row items-center">
+	<div slot="reader-rail" class="post-margin">
+		<div class="post-details"><PostDetails {...details} /></div>
 		{
-			entry.data.tags.map((tag, index) => (
-				<a
-					class:list={[
-						"tag-link border-text hover:text-primary cursor-pointer rounded-full border px-4 py-2 text-center transition-colors duration-200 ease-in-out",
-						{ "ml-1": index !== 0 },
-					]}
-					href={"/tag/" + tag.toLowerCase()}
-				>
-					{tag}
-				</a>
-			))
+			groups.length > 0 && (
+				<PostOutline groups={groups}>
+					<strong class="outline-title">On this page</strong>
+				</PostOutline>
+			)
 		}
 	</div>
-	<hr />
+	<article class="post">
+		<h1 transition:name={entry.id} transition:animate="initial">
+			{entry.data.title}
+		</h1>
+		{
+			groups.length > 0 && (
+				<details class="mobile-outline">
+					<summary>On this page</summary>
+					<PostOutline groups={groups} />
+				</details>
+			)
+		}
+		<div class="blog-content">
+			<Content />
+		</div>
+		<footer class="post-details"><PostDetails {...details} /></footer>
+	</article>
 	{
 		isProduction && (
-			<div>
+			<div class="comments">
 				<script
 					is:inline
+					data-astro-rerun
 					src="https://giscus.app/client.js"
 					data-repo="nartc/tnc-scully"
 					data-repo-id="MDEwOlJlcG9zaXRvcnkyNjgzNzE2Mjc="
@@ -104,335 +123,363 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	}
 </Layout>
 
+<script>
+	// Keep native fragment navigation, including hash-only visits without a swap.
+	function prepareHeadings() {
+		for (const heading of document.querySelectorAll<HTMLElement>(
+			".blog-content :is(h2,h3)[id]:not([tabindex])",
+		)) {
+			heading.tabIndex = -1;
+		}
+	}
+	prepareHeadings();
+	document.addEventListener("astro:after-swap", prepareHeadings);
+
+	// A previously hidden tab can miss Expressive Code's idle focus update.
+	// Watch those blocks and table wrappers, leaving ordinary code to the plugin.
+	document.addEventListener("astro:page-load", () => {
+		const content = document.querySelector(".blog-content");
+		if (!content) return;
+
+		const observer = new ResizeObserver((entries) => {
+			for (const { target } of entries) {
+				const region =
+					target.closest<HTMLElement>(".table-scroll, pre");
+				if (!region) continue;
+				if (region.scrollWidth > region.clientWidth) {
+					region.tabIndex = 0;
+					region.setAttribute("role", "region");
+					region.setAttribute(
+						"aria-label",
+						region.matches("pre")
+							? "Scrollable code"
+							: "Scrollable table",
+					);
+				} else {
+					region.removeAttribute("tabindex");
+					region.removeAttribute("role");
+					region.removeAttribute("aria-label");
+				}
+			}
+		});
+		for (const table of content.querySelectorAll("table")) {
+			let wrapper = table.parentElement;
+			if (!wrapper?.classList.contains("table-scroll")) {
+				wrapper = document.createElement("div");
+				wrapper.className = "table-scroll";
+				table.before(wrapper);
+				wrapper.append(table);
+			}
+			observer.observe(table);
+			observer.observe(wrapper);
+		}
+		for (const block of content.querySelectorAll('[role="tabpanel"] pre')) {
+			observer.observe(block);
+		}
+		document.addEventListener(
+			"astro:before-swap",
+			() => observer.disconnect(),
+			{ once: true },
+		);
+	});
+</script>
+
 <style is:global>
-	@reference "../../styles/global.css";
-
-	.blog-content h1,
-	.blog-content h2,
-	.blog-content h3,
-	.blog-content h4,
-	.blog-content h5 {
-		@apply mt-8 mb-2;
+	.post-margin {
+		display: none;
+	}
+	.post-details {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+		font-size: 0.95rem;
+		color: var(--muted);
+	}
+	.mobile-outline {
+		margin-block: 1.25rem;
+		border-block: thin solid var(--line);
+		font-size: 0.94rem;
+		line-height: 1.4;
+	}
+	.mobile-outline[open] {
+		padding-block-end: 0.5rem;
+	}
+	.mobile-outline summary {
+		min-height: calc(11 * var(--spacing));
+		padding-block: 0.75rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.mobile-outline summary::marker {
+		color: var(--muted);
+	}
+	@media (hover: hover) {
+		.mobile-outline summary:hover {
+			color: var(--accent);
+			text-decoration: underline;
+		}
+	}
+	@media (width < 66rem) {
+		.post:has(.mobile-outline) > h1 {
+			margin-bottom: 1.25rem;
+		}
+	}
+	@media (width >= 66rem) {
+		.post-margin {
+			display: block;
+			max-width: 14.375rem;
+			margin-top: 1.5rem;
+		}
+		.post-margin .post-details {
+			row-gap: 0;
+		}
+		.outline-title {
+			display: flex;
+			align-items: center;
+			min-height: calc(11 * var(--spacing));
+			font-size: 1rem;
+		}
+		.post > footer.post-details,
+		.mobile-outline {
+			display: none;
+		}
+	}
+	.reader .comments {
+		max-width: 46.25rem;
 	}
 
-	.blog-content h1 {
-		@apply text-5xl;
+	.post > h1 {
+		font-size: clamp(2rem, 5vw, 3rem);
+		margin-bottom: 2rem;
+		text-wrap: balance;
 	}
 
-	.blog-content h2 {
-		@apply text-4xl;
+	.post > footer {
+		margin-block: 3rem;
+		padding-block: 1.25rem;
+		border-block: thin solid var(--line);
+	}
+	.blog-content a:not([role="tab"]) {
+		color: var(--accent);
+		text-decoration: underline;
 	}
 
-	.blog-content h3 {
-		@apply text-3xl;
-	}
-
-	.blog-content h4 {
-		@apply text-2xl;
-	}
-
-	.blog-content h5 {
-		@apply text-xl;
-	}
-
-	.blog-content h6 {
-		@apply text-lg;
-	}
-
-	.blog-content strong {
-		@apply font-bold;
-	}
-
-	.blog-content h6 {
-		@apply flex border-b border-solid;
-		border-color: var(--gray-dark);
-	}
-
-	.blog-content h6 > strong {
-		@apply mt-4 px-2 py-1 text-sm font-thin;
-	}
-
-	.blog-content h6 + pre {
-		@apply mt-0;
-	}
-
-	.blog-content pre.astro-code {
-		@apply p-4;
-	}
-
-	.blog-content code {
-		font-family:
-			"DM Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-			"Liberation Mono", "Courier New", monospace;
-	}
-
-	.blog-content a:not([class$="-link"]) {
-		@apply cursor-pointer underline;
-		color: var(--primary);
-	}
-
-	.blog-content iframe {
-		@apply mx-auto mt-4 mb-2 min-h-full max-w-full;
-	}
-
-	.blog-content iframe + p {
-		@apply -mt-2 text-center;
-	}
-
-	.blog-content iframe + p > em {
-		@apply text-sm;
-	}
-
-	.blog-content blockquote {
-		@apply my-4 border-l-4 border-solid px-2 py-1;
-		border-color: var(--gray-dark);
-		color: var(--gray-medium);
-	}
-
-	.blog-content ol {
-		@apply list-decimal;
-	}
-
-	.blog-content ul {
-		@apply list-disc;
-	}
-
-	.blog-content ol,
-	.blog-content ul {
-		@apply my-4 ml-8;
-	}
-
-	.blog-content ol li:not(:last-of-type),
-	.blog-content ul:not([role="tablist"]) li:not(:last-of-type) {
-		@apply mb-2;
-	}
-
-	.blog-content li,
-	.blog-content p {
-		@apply text-lg leading-7 font-light;
-	}
-
-	.blog-content p {
-		@apply my-4;
-	}
-
-	.blog-content p > img,
-	.blog-content picture > img {
-		@apply mx-auto;
-	}
-
-	.blog-content em > p {
-		font: inherit;
-		@apply my-0;
-	}
-
-	.blog-content p > img ~ em,
-	.blog-content p > picture ~ em,
-	.blog-content pre ~ em {
-		@apply block text-center text-sm;
-	}
-
-	.blog-content p > span > img {
-		@apply inline-block;
-	}
-
-	.blog-content figure > img {
-		@apply mx-auto;
-	}
-
-	.blog-content figure > figcaption {
-		@apply text-center;
-	}
-
-	.blog-content figure > figcaption > p {
-		@apply mt-0 text-sm italic;
+	.blog-content {
+		font-size: 1.125rem;
+		line-height: 1.7;
+		--sl-color-white: var(--ink);
+		--sl-color-black: var(--paper);
+		--sl-color-gray-3: var(--muted);
+		--sl-color-gray-5: var(--line);
+		--sl-color-text-accent: var(--accent);
 	}
 
 	@media (width >= 48rem) {
-		.blog-content p > img {
-			max-width: 75%;
+		.blog-content {
+			font-size: 1.25rem;
+			line-height: 1.64;
 		}
 	}
-
-	.blog-content iframe {
-		@apply min-h-128 w-full;
-	}
-
-	.blog-content :not(pre) > code {
-		@apply rounded tracking-tight break-words;
-		background-color: var(--code-background);
-		color: var(--secondary);
-		padding: 0.15rem;
-	}
-
-	.blog-content table {
-		@apply block w-full overflow-auto;
-		border-spacing: 0;
-		border-collapse: collapse;
-	}
-
-	.blog-content table th {
-		@apply font-semibold;
-	}
-
-	.blog-content table td,
-	.blog-content table th {
-		@apply border border-solid border-gray-300 px-1.5 py-3.5;
-	}
-
-	.blog-content table tr {
-		@apply border-t border-solid border-gray-400 transition-colors;
-		background-color: var(--background-color);
-	}
-
-	.blog-content table tr:nth-child(2n) {
-		background-color: var(--table-even-row);
-	}
-
-	.blog-content .utterances {
-		max-width: 100% !important;
-	}
-
-	--green: #4cd964;
-	--turquoise: #5ac8fa;
-	--blue: #007aff;
-	--light-blue: #7dc8e8;
-	--purple: #5856d6;
-	--red: #ff2d55;
-
-	.blog-content .progress {
-		position: absolute;
-		top: 0;
-		left: 0;
-		width: 100%;
-		padding: 0.25rem;
-		background: rgba(0, 0, 0, 0.25);
-		box-shadow:
-			inset 0 1px 2px rgba(0, 0, 0, 0.25),
-			0 1px rgba(255, 255, 255, 0.08);
-	}
-
-	.blog-content .progress .progress-bar3 {
-		height: 0.5rem;
-		border-radius: 0.25rem;
-		background-image: linear-gradient(
-			to right,
-			var(--green),
-			var(--turquoise),
-			var(--blue),
-			var(--light-blue),
-			var(--purple),
-			var(--red)
-		);
-		transition: 0.4s linear;
-		transition-property: width, background-color;
-	}
-
-	.blog-content .progress-infinite .progress-bar3 {
-		width: 100%;
-		background-image: linear-gradient(
-			to right,
-			var(--green),
-			var(--turquoise),
-			var(--blue),
-			var(--light-blue),
-			var(--purple),
-			var(--red)
-		);
-		animation: colorAnimation 1s infinite;
-	}
-
-	.blog-content ul[role="tablist"] {
-		--sl-color-gray-5: var(--gray-light);
-		list-style-type: none;
-		@apply mx-0 mt-4 mb-0;
+	.blog-content > * {
+		max-width: 46.25rem;
+		margin-block: 1.25rem;
 	}
 
 	.blog-content
-		ul[role="tablist"]
-		li.tab[role="presentation"]
-		a[role="tab"][aria-selected="true"] {
-		--sl-color-text-accent: var(--primary);
+		> :is(
+			.expressive-code,
+			.table-scroll,
+			table,
+			starlight-tabs,
+			.card-grid,
+			iframe
+		) {
+		max-width: 100%;
+		margin-block: 2rem;
 	}
 
-	.blog-content article.card {
-		@apply flex min-w-0;
+	.blog-content :is(h2, h3)[id] {
+		scroll-margin-block-start: 2rem;
 	}
 
-	.blog-content article.card p.title {
-		@apply mt-0 mb-0;
+	.blog-content :is(h1, h2, h3, h4, h5, h6) {
+		margin-block: 2.5rem 1rem;
+		font-weight: 700;
+		line-height: 1.25;
+		letter-spacing: -0.035em;
 	}
 
-	.blog-content article.card div.body {
-		@apply flex-1;
+	.blog-content :is(h1, h2) {
+		font-size: 1.75em;
+	}
+	.blog-content h3 {
+		font-size: 1.4em;
+	}
+	.blog-content h4 {
+		font-size: 1.2em;
 	}
 
-	.blog-content article.card div.body div.expressive-code,
-	.blog-content article.card div.body figure.frame {
-		@apply h-full;
+	.blog-content blockquote {
+		border-left: 3px solid var(--line);
+		padding-left: 1rem;
+		color: var(--muted);
 	}
 
-	.blog-content article.card pre {
-		scrollbar-gutter: stable both-edges;
-		overflow-x: scroll;
-		height: 100%;
+	.blog-content ol,
+	.blog-content ul:not([role="tablist"]) {
+		padding-left: 1.5em;
+		list-style: disc;
 	}
 
-	@keyframes colorAnimation {
-		0% {
-			background-image: linear-gradient(
-				to right,
-				var(--green),
-				var(--turquoise),
-				var(--blue),
-				var(--light-blue),
-				var(--purple),
-				var(--red)
-			);
+	.blog-content ol {
+		list-style: decimal;
+	}
+	.blog-content li + li:not(.tab) {
+		margin-top: 0.5rem;
+	}
+	.blog-content
+		:is(li, blockquote)
+		> *
+		+ :is(p, ol, ul, blockquote, .expressive-code) {
+		margin-top: 1rem;
+	}
+
+	.blog-content hr {
+		border-color: var(--line);
+	}
+
+	.blog-content :not(pre) > code {
+		font-family: var(--font-mono);
+		font-size: 0.9em;
+		background: var(--surface);
+		padding: 0.1em 0.22em;
+		border-radius: 0.25rem;
+	}
+
+	.blog-content img {
+		max-width: 100%;
+		height: auto;
+		margin-inline: auto;
+	}
+
+	.blog-content span > img {
+		display: inline-block;
+	}
+
+	.blog-content > .expressive-code + em,
+	.blog-content > iframe + p:has(> em:only-child) {
+		max-width: 100%;
+	}
+
+	.blog-content > .expressive-code:has(+ em) {
+		margin-bottom: 0.5rem;
+	}
+
+	.blog-content > .expressive-code + em,
+	.blog-content
+		:is(figcaption:not(.header), img ~ em, picture ~ em, iframe + p > em) {
+		display: block;
+		text-align: center;
+		font-size: 0.9rem;
+		color: var(--muted);
+		margin-top: 0.5rem;
+	}
+
+	.blog-content iframe {
+		width: 100%;
+		height: clamp(24rem, 65vh, 40rem);
+	}
+
+	.blog-content table:not(.table-scroll > table),
+	.blog-content .table-scroll {
+		margin-block: 1.5rem 2rem;
+		overflow-x: auto;
+	}
+
+	/* Contain wide tables even before the page-load enhancement runs. */
+	.blog-content table:not(.table-scroll > table) {
+		display: block;
+		max-width: 100%;
+		overflow-x: auto;
+	}
+
+	.blog-content table {
+		width: 100%;
+		font-size: 1rem;
+		overflow-wrap: normal;
+		line-height: 1.5;
+	}
+
+	.blog-content th,
+	.blog-content table :not(pre) > code {
+		white-space: nowrap;
+	}
+
+	.blog-content :is(th, td) {
+		padding: 0.65rem 0.5rem;
+		vertical-align: baseline;
+	}
+	.blog-content :is(th, td):first-child {
+		padding-left: 0.65rem;
+	}
+	.blog-content :is(th, td):last-child {
+		padding-right: 0.65rem;
+	}
+	.blog-content th {
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--muted);
+		background: var(--surface);
+	}
+	.blog-content th:not([align]) {
+		text-align: start;
+	}
+	.blog-content table th > code {
+		background: none;
+		padding-block: 0;
+		color: var(--ink);
+		font-weight: 500;
+	}
+	.blog-content td {
+		border-bottom: thin solid var(--line);
+	}
+	.blog-content td[align="right"] {
+		font: 400 0.875rem/1.5 var(--font-detail);
+		font-variant-numeric: tabular-nums;
+	}
+	@media (hover: hover) {
+		.blog-content tbody tr:hover {
+			background: var(--surface);
 		}
-		20% {
-			background-image: linear-gradient(
-				to right,
-				var(--turquoise),
-				var(--blue),
-				var(--light-blue),
-				var(--purple),
-				var(--red),
-				var(--green)
-			);
-		}
-		40% {
-			background-image: linear-gradient(
-				to right,
-				var(--blue),
-				var(--light-blue),
-				var(--purple),
-				var(--red),
-				var(--green),
-				var(--turquoise)
-			);
-		}
-		60% {
-			background-image: linear-gradient(
-				to right,
-				var(--light-blue),
-				var(--purple),
-				var(--red),
-				var(--green),
-				var(--turquoise),
-				var(--blue)
-			);
-		}
-		100% {
-			background-image: linear-gradient(
-				to right,
-				var(--purple),
-				var(--red),
-				var(--green),
-				var(--turquoise),
-				var(--blue),
-				var(--light-blue)
-			);
-		}
+	}
+
+	.blog-content .expressive-code {
+		--ec-gtrFg: var(--muted);
+		--ec-gtrHlFg: var(--ink);
+		--ec-focusBrd: var(--accent);
+	}
+
+	.blog-content :is(.card, .body, .expressive-code, [role="tabpanel"]) {
+		min-width: 0;
+	}
+
+	.blog-content .card-grid {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+		gap: 1rem;
+	}
+
+	.blog-content .card {
+		padding: 1rem;
+		border-radius: 0.5rem;
+	}
+
+	.blog-content .card > .title {
+		margin-bottom: 0.75rem;
+		font-weight: 600;
+	}
+
+	.blog-content [role="tab"]:focus-visible {
+		outline-offset: -3px;
 	}
 </style>

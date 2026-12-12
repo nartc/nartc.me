@@ -1,0 +1,264 @@
+---
+type Link = { text: string; slug: string };
+export type Group = Link & { children: Link[] };
+interface Props {
+	groups: readonly Group[];
+}
+const { groups } = Astro.props;
+---
+
+<nav aria-label="On this page">
+	<post-outline>
+		<slot />
+		<label><input type="checkbox" /> Show full titles</label>
+		<ul role="list">
+			{
+				groups.map(({ slug, text, children }) => (
+					<li>
+						<a href={"#" + encodeURIComponent(slug)}>
+							<span>{text}</span>
+						</a>
+						{children.length > 0 && (
+							<ul role="list">
+								{children.map((child) => (
+									<li>
+										<a
+											href={
+												"#" +
+												encodeURIComponent(child.slug)
+											}
+										>
+											<span>{child.text}</span>
+										</a>
+									</li>
+								))}
+							</ul>
+						)}
+					</li>
+				))
+			}
+		</ul>
+	</post-outline>
+</nav>
+
+<script>
+	// Without JS the checkbox always works. Only hide it if no visible label clips.
+	class PostOutline extends HTMLElement {
+		private observer = new ResizeObserver(() => this.measure());
+		private measure = () => {
+			const input = this.querySelector("input")!;
+			if (
+				!this.offsetWidth ||
+				input.checked ||
+				input === document.activeElement
+			)
+				return;
+			const labels = this.querySelectorAll("a span");
+			this.querySelector("label")!.hidden = !Array.from(labels).some(
+				(label) => label.scrollHeight > label.clientHeight,
+			);
+		};
+
+		// Run before Astro handles the bubbling click at document. If the
+		// summary has scrolled away, keep the list in place for Back.
+		private onClick = (event: MouseEvent) => {
+			if (
+				event.defaultPrevented ||
+				event.button !== 0 ||
+				event.metaKey ||
+				event.ctrlKey ||
+				event.altKey ||
+				event.shiftKey ||
+				!(event.target instanceof Element)
+			)
+				return;
+
+			const details = this.closest<HTMLDetailsElement>(
+				"details.mobile-outline[open]",
+			);
+			const link =
+				event.target.closest<HTMLAnchorElement>('a[href^="#"]');
+			if (
+				!details ||
+				!link ||
+				!link.hash ||
+				link.hasAttribute("download") ||
+				(link.target && link.target !== "_self")
+			)
+				return;
+
+			let heading: HTMLElement | null;
+			try {
+				heading = document.getElementById(
+					decodeURIComponent(link.hash.slice(1)),
+				);
+			} catch {
+				return;
+			}
+			if (
+				!heading?.matches(".blog-content :is(h2, h3)") ||
+				!heading.getClientRects().length
+			)
+				return;
+
+			const summary = details.querySelector(":scope > summary");
+			if (!summary) return;
+			const style = getComputedStyle(summary);
+			if (style.visibility !== "visible" || style.opacity === "0") return;
+
+			const box = summary.getBoundingClientRect();
+			const viewport = window.visualViewport;
+			const left = viewport?.offsetLeft ?? 0;
+			const top = viewport?.offsetTop ?? 0;
+			const width =
+				viewport?.width ?? document.documentElement.clientWidth;
+			const height =
+				viewport?.height ?? document.documentElement.clientHeight;
+			if (
+				box.width > 0 &&
+				box.height > 0 &&
+				box.left >= left &&
+				box.top >= top &&
+				box.right <= left + width &&
+				box.bottom <= top + height
+			)
+				details.open = false;
+		};
+
+		connectedCallback() {
+			this.addEventListener("click", this.onClick);
+			// Hiding the control resizes its container. Observe only the text.
+			for (const label of this.querySelectorAll("a span"))
+				this.observer.observe(label);
+			this.closest("details")?.addEventListener("toggle", this.measure);
+			this.addEventListener("focusout", this.measure);
+			document.fonts.ready.then(() => {
+				if (this.isConnected) this.measure();
+			});
+		}
+		disconnectedCallback() {
+			this.removeEventListener("click", this.onClick);
+			this.observer.disconnect();
+			this.closest("details")?.removeEventListener(
+				"toggle",
+				this.measure,
+			);
+			this.removeEventListener("focusout", this.measure);
+		}
+	}
+	if (!customElements.get("post-outline"))
+		customElements.define("post-outline", PostOutline);
+</script>
+
+<style>
+	post-outline {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		column-gap: 0.5rem;
+		font-size: 0.94rem;
+		line-height: 1.4;
+		color: var(--ink);
+	}
+	label,
+	a {
+		display: flex;
+		min-block-size: calc(11 * var(--spacing));
+	}
+	label {
+		align-items: center;
+		gap: 0.5rem;
+		color: var(--muted);
+		font-size: 0.875rem;
+		cursor: pointer;
+	}
+	label[hidden] {
+		display: none;
+	}
+	input {
+		accent-color: var(--accent);
+		inline-size: 1rem;
+		block-size: 1rem;
+		cursor: pointer;
+	}
+	a {
+		font-weight: 500;
+		padding-block: 0.5rem;
+		padding-inline-start: calc(5 * var(--spacing));
+	}
+	ul ul a {
+		color: var(--muted);
+		font-weight: 400;
+	}
+	a:is(:focus-visible, :active),
+	label:has(:focus-visible) {
+		color: var(--accent);
+		text-decoration: underline;
+	}
+	@media (hover: hover) {
+		a:hover,
+		label:hover {
+			color: var(--accent);
+			text-decoration: underline;
+		}
+	}
+	a span {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	post-outline:not(:has(input:checked)) a span {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow: hidden;
+	}
+	post-outline > ul {
+		min-width: 0;
+		flex-basis: 100%;
+		margin-inline-start: 0.5rem;
+	}
+	ul ul {
+		margin-inline-start: calc(5 * var(--spacing));
+	}
+
+	/* A stem spans the whole subtree except at the last sibling.
+	   Elbows meet the first line, regardless of wrapping or expansion. */
+	li,
+	a {
+		position: relative;
+	}
+	li:not(:last-child)::before,
+	a::before,
+	li:has(> ul) > a::after {
+		content: "";
+		position: absolute;
+		pointer-events: none;
+		inset-inline-start: 0;
+		border-inline-start: thin solid var(--subtle);
+	}
+	li:not(:last-child)::before {
+		inset-block: 0;
+	}
+	a::before {
+		inset-block-start: 0;
+		inline-size: calc(3 * var(--spacing));
+		block-size: calc(2 * var(--spacing) + 0.5lh);
+		border-block-end: thin solid var(--subtle);
+	}
+	li:not(:last-child) > a::before {
+		border-inline-start: 0;
+	}
+	li:has(> ul) > a::after {
+		inset-block-end: 0;
+		inset-inline-start: calc(5 * var(--spacing));
+		block-size: 0.5rem;
+	}
+	@media (width >= 66rem) {
+		nav {
+			border-top: thin solid var(--line);
+			margin-top: 1rem;
+			padding-top: 0.5rem;
+		}
+	}
+</style>

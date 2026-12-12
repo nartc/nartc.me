@@ -6,15 +6,44 @@ interface Props {
 	blogs: CollectionEntry<"blogs">[];
 }
 
-const { blogs } = Astro.props as Props;
+const { blogs } = Astro.props;
+const years = new Map<number, typeof blogs>();
+for (const blog of blogs) {
+	const year = blog.data.publishedAt.getUTCFullYear();
+	const group = years.get(year);
+	if (group) group.push(blog);
+	else years.set(year, [blog]);
+}
 ---
 
-<div class="flex flex-col divide-y divide-gray-400">
-	{
-		blogs.map((blog) => (
-			<section>
-				<BlogItem blog={blog} />
-			</section>
-		))
+{
+	Array.from(years, ([year, entries]) => (
+		<section>
+			<h2>{year}</h2>
+			<ul>
+				{entries.map((blog) => (
+					<BlogItem blog={blog} />
+				))}
+			</ul>
+		</section>
+	))
+}
+
+<style>
+	h2 {
+		color: var(--accent);
+		font: 500 0.875rem/1.5 var(--font-detail);
 	}
-</div>
+	section + section {
+		margin-top: 1.6rem;
+	}
+	@media (width >= 48rem) {
+		h2 {
+			font-size: 0.95rem;
+			margin-bottom: 0.3rem;
+		}
+		section + section {
+			margin-top: 2.1rem;
+		}
+	}
+</style>

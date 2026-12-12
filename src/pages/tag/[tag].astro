@@ -47,11 +47,19 @@ export async function getStaticPaths() {
 
 const { blogs } = Astro.props;
 const { tag } = Astro.params as { tag: string };
+const label =
+	blogs
+		.flatMap(({ data }) => data.tags)
+		.find((name) => name.toLowerCase() === tag) ?? tag;
 ---
 
 <Layout
 	title={tag + " | Chau Tran"}
 	description={`Articles tagged with ${tag} - Chau Tran's blog`}
 >
+	<h1>{label}</h1>
+	<nav class="topics" aria-label="Topics">
+		<a href="/">All posts</a>
+	</nav>
 	<BlogList blogs={blogs} />
 </Layout>

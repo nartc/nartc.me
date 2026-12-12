@@ -1,43 +1,89 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import { postDate } from "../utils/post-date";
 
 interface Props {
 	blog: CollectionEntry<"blogs">;
 }
 
 const { blog } = Astro.props;
+const {
+	title,
+	publishedAt,
+	tags: [tag],
+} = blog.data;
 ---
 
-<div class="py-4">
-	<div class="flex items-center justify-between">
-		<span class="text-gray-medium font-light">
-			{blog.data.publishedAt.toDateString()}
-			<!-- <span *ngIf="route.readingTime">
-            - {{ route.readingTime | number: '1.0-0' }} {{ route.readingTime > 1 ? 'mins' : 'min' }}
-          </span> -->
-		</span>
-		{
-			blog.data.tags.length && (
-				<a
-					class="text-secondary hover:bg-secondary cursor-pointer rounded px-2 py-1 text-sm font-bold transition-colors duration-200 ease-in-out hover:text-white"
-					href={"/tag/" + blog.data.tags[0].toLowerCase()}
-				>
-					{blog.data.tags[0]}
-				</a>
-			)
+<li>
+	<time datetime={publishedAt.toISOString()}>
+		{postDate(publishedAt, "short")}
+	</time>
+	<a
+		href={"/blog/" + blog.id}
+		transition:name={blog.id}
+		transition:animate="initial"
+	>
+		{title}
+	</a>
+	{
+		tag && (
+			<a class="tag" href={"/tag/" + tag.toLowerCase()}>
+				{tag}
+			</a>
+		)
+	}
+</li>
+
+<style>
+	li {
+		display: grid;
+		align-items: baseline;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 1rem;
+		padding-block: 0.5rem;
+		border-bottom: 1px solid var(--line);
+		font-size: 1.05rem;
+		font-weight: 500;
+		letter-spacing: -0.025em;
+		line-height: 1.4;
+	}
+	a {
+		display: flex;
+		align-items: center;
+		min-height: calc(11 * var(--spacing));
+		min-width: calc(11 * var(--spacing));
+	}
+	time,
+	.tag {
+		color: var(--subtle);
+		font-weight: 400;
+		letter-spacing: normal;
+	}
+	time {
+		font-family: var(--font-detail);
+		font-size: 0.8rem;
+		white-space: nowrap;
+	}
+	.tag {
+		display: none;
+		font-size: 0.875rem;
+	}
+	.tag:hover {
+		color: var(--accent);
+	}
+	@media (width >= 48rem) {
+		li {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			gap: 1.35rem;
+			padding-block: 0.65rem;
+			font-size: 1.25rem;
 		}
-	</div>
-	<div class="mt-2">
-		<a
-			class="hover:text-gray-medium text-2xl font-bold transition-colors duration-200 ease-in-out"
-			href={"/blog/" + blog.id}
-			transition:name={blog.id}
-			transition:animate="initial"
-		>
-			{blog.data.title}
-		</a>
-		<p class="text-gray-dark mt-2 font-light">
-			{blog.data.description}
-		</p>
-	</div>
-</div>
+		time {
+			font-size: 0.875rem;
+		}
+		.tag {
+			display: flex;
+			justify-content: end;
+		}
+	}
+</style>

@@ -10,11 +10,26 @@ const blogs = allBlogs.filter(
 );
 
 blogs.sort(byDate);
+const visibleTags = new Set(
+	blogs.flatMap(({ data }) => data.tags.map((tag) => tag.toLowerCase())),
+);
+const topics = ["Angular", "TypeScript", "Career"].filter((topic) =>
+	visibleTags.has(topic.toLowerCase()),
+);
 ---
 
 <Layout
 	title="Chau Tran"
 	description="Personal blog by Chau Tran - Web developer specializing in Angular and TypeScript"
 >
+	<h1>Writing</h1>
+	<nav class="topics" aria-label="Topics">
+		<a href="/" aria-current="page">All posts</a>
+		{
+			topics.map((topic) => (
+				<a href={"/tag/" + topic.toLowerCase()}>{topic}</a>
+			))
+		}
+	</nav>
 	<BlogList blogs={blogs} />
 </Layout>
