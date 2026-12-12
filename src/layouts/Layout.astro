@@ -17,11 +17,14 @@ export interface Props {
 	tags?: string[];
 }
 
+const portrait = "/assets/chau-tran.png";
+const portraitAlt = "Portrait of Chau Tran above his name and nartc.me";
+
 const {
 	title,
 	isBlog = false,
 	description = "Personal blog by Chau Tran",
-	ogImage = "/assets/icons/icon-192x192.png",
+	ogImage = portrait,
 	canonicalURL = Astro.url.href,
 	publishedDate,
 	tags = [],
@@ -39,7 +42,7 @@ const fullImageUrl = ogImage.startsWith("http")
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
-		<meta name="description" content="Personal blog by Chau Tran" />
+		<meta name="description" content={description} />
 		<link rel="icon" type="image/x-icon" href="/assets/icons/favicon.png" />
 		<meta name="generator" content={Astro.generator} />
 
@@ -52,13 +55,23 @@ const fullImageUrl = ogImage.startsWith("http")
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:image" content={fullImageUrl} />
+		{
+			ogImage === portrait && (
+				<>
+					<meta property="og:image:width" content="1200" />
+					<meta property="og:image:height" content="630" />
+					<meta property="og:image:alt" content={portraitAlt} />
+					<meta name="twitter:image:alt" content={portraitAlt} />
+				</>
+			)
+		}
 
 		<!-- Twitter -->
-		<meta property="twitter:card" content="summary_large_image" />
-		<meta property="twitter:url" content={canonicalURL} />
-		<meta property="twitter:title" content={title} />
-		<meta property="twitter:description" content={description} />
-		<meta property="twitter:image" content={fullImageUrl} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:url" content={canonicalURL} />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={fullImageUrl} />
 
 		{/* If it's a blog post, add article specific meta tags */}
 		{
