@@ -2,8 +2,8 @@
 
 @theme {
 	--font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-	--font-mono: "DM Mono", ui-monospace, monospace;
-	--font-detail: "IBM Plex Mono", ui-monospace, monospace;
+	--font-mono: "IBM Plex Mono", ui-monospace, monospace;
+	--font-detail: var(--font-mono);
 	--color-primary: var(--accent);
 }
 

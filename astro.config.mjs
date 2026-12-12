@@ -4,6 +4,7 @@ import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import tailwindcss from "@tailwindcss/vite";
 import expressiveCode from "astro-expressive-code";
 import { defineConfig } from "astro/config";
+import { inlineCode } from "./src/plugins/inline-code.mjs";
 
 // https://astro.build/config
 export default defineConfig({
@@ -13,10 +14,11 @@ export default defineConfig({
 			themes: ["github-dark", "github-light"],
 			plugins: [pluginLineNumbers()],
 			styleOverrides: {
-				codeFontFamily: "'DM Mono'",
+				codeFontFamily: "var(--font-mono)",
 				codeFontSize: "1rem",
 			},
 		}),
+		inlineCode(),
 		mdx(),
 	],
 	site: "https://nartc.me/",

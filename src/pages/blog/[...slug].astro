@@ -357,6 +357,52 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 		border-radius: 0.25rem;
 	}
 
+	/* Move code with its punctuation; only break inside an overlong group. */
+	.blog-content .code-group {
+		display: inline-block;
+		inline-size: max-content;
+		max-inline-size: 100%;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	/* The closing mark stays outside the link or emphasis. Reserve room
+	   for it even if the final snippet needs the entire line. */
+	.blog-content .code-tail {
+		white-space: nowrap;
+		/* Firefox otherwise keeps the preceding word on the same line
+		   even when the snippet needs the whole width. */
+		@supports (-moz-appearance: none) {
+			display: contents;
+		}
+	}
+	.blog-content .code-lead {
+		white-space: normal;
+	}
+	.blog-content .code-tail > :is(a, em, strong, b, i) > .code-group {
+		max-inline-size: calc(100% - 1em);
+	}
+
+	/* A wrapped inline-block otherwise aligns the list marker to its last line. */
+	.blog-content li .code-group:first-child {
+		baseline-source: first;
+		@supports not (baseline-source: first) {
+			vertical-align: top;
+		}
+	}
+
+	.blog-content .code-group code {
+		line-height: 1.25;
+		box-shadow: inset 0 0 0 1px var(--line);
+	}
+	.blog-content .code-group code:not(:where(strong *, b *)) {
+		font-weight: 500;
+	}
+	.blog-content a .code-group,
+	.blog-content .code-group a code {
+		text-decoration: underline;
+	}
+
 	.blog-content img {
 		max-width: 100%;
 		height: auto;
