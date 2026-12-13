@@ -4,6 +4,7 @@ import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import tailwindcss from "@tailwindcss/vite";
 import expressiveCode from "astro-expressive-code";
 import { defineConfig } from "astro/config";
+import { criticalSans } from "./src/plugins/critical-sans.mjs";
 import { inlineCode } from "./src/plugins/inline-code.mjs";
 
 // https://astro.build/config
@@ -19,6 +20,7 @@ export default defineConfig({
 			},
 		}),
 		inlineCode(),
+		criticalSans(),
 		mdx(),
 	],
 	site: "https://nartc.me/",
