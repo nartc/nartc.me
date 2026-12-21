@@ -49,6 +49,15 @@ const fullImageUrl = ogImage.startsWith("http")
 		<!-- Canonical URL -->
 		<link rel="canonical" href={canonicalURL} />
 
+		<!-- Feed and sitemap -->
+		<link
+			rel="alternate"
+			type="application/rss+xml"
+			title="Chau Tran blog"
+			href={rss}
+		/>
+		<link rel="sitemap" href="/sitemap-index.xml" />
+
 		<!-- OpenGraph / Facebook -->
 		<meta property="og:type" content={isBlog ? "article" : "website"} />
 		<meta property="og:url" content={canonicalURL} />

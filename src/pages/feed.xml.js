@@ -1,5 +1,6 @@
 import rss from "@astrojs/rss";
 import { getCollection } from "astro:content";
+import { byDate } from "../utils/sort-by-date";
 
 export async function GET(context) {
 	const blogs = await getCollection("blogs");
@@ -9,6 +10,7 @@ export async function GET(context) {
 		site: context.site,
 		items: blogs
 			.filter((blog) => !blog.data.draft)
+			.sort(byDate)
 			.map((blog) => ({
 				title: blog.data.title,
 				link: context.url.origin + `/blog/${blog.id}`,
