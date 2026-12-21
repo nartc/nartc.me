@@ -154,7 +154,7 @@ This approach also allows us to separate tests, separate implementation details 
 
 ### Life-cycle hooks
 
-As of this moment, the only life-cycle hook that we care about for Services is `ngOnDestroy`. From Angular 16, we have a new token, [DestroyRef](https://netbasal.com/getting-to-know-the-destroyref-provider-in-angular-9791aa096d77?gi=eb7e68b4c77a), as a way to implement a clean-up mechanism for our Service. Let's rewrite our factory to also expose more than just a `searchUser` function
+As of this moment, the only life-cycle hook that we care about for Services is `ngOnDestroy`. From Angular 16, we have a new token, `DestroyRef`, as a way to implement a clean-up mechanism for our Service. Let's rewrite our factory to also expose more than just a `searchUser` function
 
 ```ts
 export function githubUserServiceFactory(

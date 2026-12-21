@@ -10,7 +10,7 @@ In this blog post, I want to show a use case that demonstrates the power of Angu
 
 ## Use-case
 
-I am working on a library called [Angular Three](https://angular-three.netlify.app/), which is a [THREE.js](https://threejs.org/) integration for [Angular](https://angular.io). Here is a simple 3D Scene and the code for that scene:
+I am working on a library called [Angular Three](https://angularthree.org), which is a [THREE.js](https://threejs.org/) integration for [Angular](https://angular.io). Here is a simple 3D Scene and the code for that scene:
 
 ![A spinning cube with mouse interactions](https://i.imgur.com/tMYyDEY.gif)
 _A spinning cube with mouse interactions_

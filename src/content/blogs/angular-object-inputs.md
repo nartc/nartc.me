@@ -130,7 +130,7 @@ export class NgtcPhysics {
 ```
 
 This is _verbose_ and will be tedious when we have more components that require this approach. As great Angular developers as we all are, we will probably go ahead
-and create a [Custom Inject Function (CIF)](./inject-function-the-right-way) for this.
+and create a [Custom Inject Function (CIF)](/blog/inject-function-the-right-way) for this.
 
 > Please take a look at [ngxtension inputs](https://github.com/ngxtension/ngxtension-platform/blob/main/libs/ngxtension/inject-inputs/src/lib/inject-inputs.ts) for the implementation of this CIF
 
@@ -138,7 +138,7 @@ With that in mind, maintaining components with many inputs with default values i
 
 ## Object Input approach
 
-Personally, I've voiced my opinion on this before in regards to [Props Spreading](./inputs-service) and many people have told me to use Object Inputs. While I solved the issue with Services but that is also sub-par and we didn't have Signal Input at the time.
+Personally, I've voiced my opinion on this before in regards to [Props Spreading](/blog/inputs-service) and many people have told me to use Object Inputs. While I solved the issue with Services but that is also sub-par and we didn't have Signal Input at the time.
 
 Let's revisit `NgtcPhysics` and turn out inputs into a single `options` input, with the `defaultOptions` object as well
 

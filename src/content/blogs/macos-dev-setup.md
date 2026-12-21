@@ -224,4 +224,4 @@ I use `diff-so-fancy` (a very good alternative is `delta`). Install it with `Hom
 brew install diff-so-fancy
 ```
 
-then follow [Custom Pager Configuration](https://github.com/jesseduffield/lazygit/blob/master/docs/Custom_Pagers.md) to set up `diff-so-fancy` as the pager.
+then follow [Custom Pager Configuration](https://github.com/jesseduffield/lazygit/blob/master/docs/Custom_DiffRenderers.md#diff-so-fancy) to set up `diff-so-fancy` as the pager.
