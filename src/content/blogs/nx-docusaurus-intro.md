@@ -8,7 +8,7 @@ tags: ["Nx", "Docusaurus"]
 
 Repost from: [Easy Documentation with Docusaurus](https://medium.com/m/global-identity?redirectUrl=https%3A%2F%2Fblog.nrwl.io%2Feasy-documentation-with-docusaurus-and-nx-4b932d8ad0e4)
 
-# What is Docusaurus?
+## What is Docusaurus?
 
 Docusaurus is a Static Site Generator (SSG) solution that allows us to build beautiful documentation sites with the least amount of effort. Powered by React and its rich ecosystem, Docusaurus comes with a complete feature set:
 
@@ -19,7 +19,7 @@ Docusaurus is a Static Site Generator (SSG) solution that allows us to build bea
 
 Learn more about Docusaurus at: [https://docusaurus.io/docs](https://docusaurus.io/docs)
 
-# Create a React library
+## Create a React library
 
 For the purposes of this article, we are going to create a UI library using React ([https://reactjs.org/](https://reactjs.org/)). Let’s start by creating an empty Nx Workspace.
 
@@ -65,7 +65,7 @@ Let’s assume that our library is ready. Next, we are moving on to adding Docus
 
 > At this point, we can either generate a new React application, or we can leverage [Storybook](https://storybook.js.org/) to render our library.
 
-# Add Docusaurus to Nx
+## Add Docusaurus to Nx
 
 Nx does not come with an official plugin for Docusaurus. However, Docusaurus comes with its own CLI to get started, and we can just use that in our Nx Workspace. We will generate a new Docusaurus application named `docs` with the `classes` template. We also generate this Docusaurus application in our `apps/` directory.
 
@@ -105,7 +105,7 @@ Let’s open `apps/docs/package.json` and update `react` with `react-dom` to `^1
 
 > Depending on your package manager, you might need to update React dependencies with `--force` because Docusaurus sets React 17 as its peer dependencies.
 
-# Working with Docusaurus and Nx
+## Working with Docusaurus and Nx
 
 With the above small addition to `workspace.json`, we can now stay at the root of our workspace and invoke the scripts in `apps/docs/package.json`. Let’s start by serving our Docusaurus application
 
@@ -209,7 +209,7 @@ Docusaurus comes with both documentation and blogging capabilities. We’d like 
 
 That’s it. Now only changes to markdown files under `apps/docs/docs` invalidate the cache of our Docusaurus build.
 
-# Bonus: Using Docusaurus Community Plugin
+## Bonus: Using Docusaurus Community Plugin
 
 At Nx, we are extremely proud of our community. While there is no official Docusaurus plugin, there is one called [nx-plus/docusaurus](https://github.com/ZachJW34/nx-plus/tree/master/libs/docusaurus) that is created by the Nx Community. We are going to use `@nx-plus/docusaurus` to add another Docusaurus application to our workspace.
 
@@ -237,7 +237,7 @@ npx nx serve plugin-docs
 
 The main difference is Docusaurus dependencies are added to the root `package.json` per [Single Version Policy](https://opensource.google/documentation/reference/thirdparty/oneversion) which might or might not be in our favor depending on the nature of our workspace. In return, the Nx plugin provides a unified way to `build` and `serve` the Docusaurus application using `targets`
 
-# Conclusion
+## Conclusion
 
 We did it! We finally have a great documentation solution for our library, provided by Docusaurus. In addition, we get to keep working both on the library and documentation under the same scalable and maintainable workspace provided by Nx.
 

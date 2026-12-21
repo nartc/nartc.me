@@ -72,7 +72,7 @@ In this article, we will be looking at two [R3F](https://docs.pmnd.rs/react-thre
 
 </Tabs>
 
-#### What do `Selection` and `Select` do?
+### What do `Selection` and `Select` do?
 
 In [@react-three/postprocessing](https://github.com/pmndrs/react-postprocessing), there are a few Postprocessing effects that are applied to only selected 3D objects. `Selection` and `Select` are used to track the selected objects so the effects can apply to them. Here's a quick example with `Outline`
 
@@ -183,7 +183,7 @@ We'll start by stubbing out `NgtSelection` in Angular
 export class NgtSelection {}
 ```
 
-##### 1. The template
+### 1. The template
 
 Usually, the first thing that I _port_ is the template.
 
@@ -238,7 +238,7 @@ In this case, `Selection` renders its children because it needs to provide the `
     </Card>
 </CardGrid>
 
-##### 2. The value
+### 2. The value
 
 Next, we need to have a way to keep track of the selected objects.
 
@@ -281,7 +281,7 @@ Next, we need to have a way to keep track of the selected objects.
 
 </CardGrid>
 
-##### 3. The `enabled` input
+### 3. The `enabled` input
 
 Finally, we need to expose the `enabled` input from `NgtSelection` to replicate the `enabled` prop in `Selection`
 
@@ -358,7 +358,7 @@ And that is it for `NgtSelection`. We don't need anything from Angular to replic
 
 </CardGrid>
 
-##### 4. Usage
+### 4. Usage
 
 Let's compare how we use `NgtSelection` in Angular to how we use `Selection` in React
 
@@ -449,7 +449,7 @@ export class NgtSelect {}
 
 We'll follow the same approach as before; starting out with the template
 
-##### 1. The template
+### 1. The template
 
 <CardGrid>
     <Card title="React">
@@ -516,7 +516,7 @@ Additionally, we can also make a decision that `NgtSelect` can be used on `<ngt-
 export class NgtSelect {}
 ```
 
-##### 2. The `enabled` input
+### 2. The `enabled` input
 
 This is similar to `NgtSelection`, we'll use Signal Input here to replicate the `enabled` prop in `Select`
 
@@ -544,7 +544,7 @@ This is similar to `NgtSelection`, we'll use Signal Input here to replicate the 
 
 </CardGrid>
 
-##### 3. The `group` reference
+### 3. The `group` reference
 
 `NgtSelect` is an Attribute Directive, meaning that we can `inject` the host element with `inject(ElementRef)`. This is almost equivalent to `useRef` in `Select` in terms of functionality and purpose.
 
@@ -583,7 +583,7 @@ This is similar to `NgtSelection`, we'll use Signal Input here to replicate the 
 
 </CardGrid>
 
-##### 4. Consuming Selection API
+### 4. Consuming Selection API
 
 `NgtSelect` is going to be supposed to be used within `NgtSelection` so natually, we'll have access to `NgtSelection` via `inject(NgtSelection)` in `NgtSelect`
 
@@ -616,7 +616,7 @@ This is similar to `NgtSelection`, we'll use Signal Input here to replicate the 
 
 </CardGrid>
 
-##### 5. The effect
+### 5. The effect
 
 I mentioned earlier that the effect body is irrelevant here. So we'll just point out which API from Angular that we can utilize to execute the same side-effects as `Select` in React.
 
@@ -792,7 +792,7 @@ Now that we have `NgtSelection` and `NgtSelect` ported, let's compare their usag
 
 Let's see `NgtSelection` and `NgtSelect` in action
 
-<iframe src="https://stackblitz.com/edit/stackblitz-starters-dnapx2?ctl=1&embed=1&file=src%2Fscene-graph.ts&hideExplorer=1&hideNavigation=1"></iframe>
+<iframe title="StackBlitz demo of NgtSelection and NgtSelect" src="https://stackblitz.com/edit/stackblitz-starters-dnapx2?ctl=1&embed=1&file=src%2Fscene-graph.ts&hideExplorer=1&hideNavigation=1"></iframe>
 
 ## Conclusion
 
