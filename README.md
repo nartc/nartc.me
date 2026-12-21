@@ -12,12 +12,12 @@ pnpm install --frozen-lockfile
 
 ## Commands
 
-| Command                              | What it does                                                                   |
-| ------------------------------------ | ------------------------------------------------------------------------------ |
-| `pnpm dev`                           | Dev server at `localhost:4321`. Drafts show here.                              |
-| `pnpm build`                         | `astro check`, then a production build into `dist/`. Draft pages are left out. |
-| `pnpm preview`                       | Serves `dist/` locally. Run `pnpm build` first.                                |
-| `node --test src/plugins/*.test.mjs` | Tests for the build plugins in `src/plugins/`.                                 |
+| Command                           | What it does                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm dev`                        | Dev server at `localhost:4321`. Drafts show here.                              |
+| `pnpm build`                      | `astro check`, then a production build into `dist/`. Draft pages are left out. |
+| `pnpm preview`                    | Serves `dist/` locally. Run `pnpm build` first.                                |
+| `node --test "src/**/*.test.mjs"` | Runs every `*.test.mjs` test under `src/`.                                     |
 
 ## Writing a post
 
