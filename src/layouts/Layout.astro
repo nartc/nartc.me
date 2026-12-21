@@ -117,7 +117,9 @@ const fullImageUrl = ogImage.startsWith("http")
 								<span aria-hidden="true">←</span> All Blogs
 							</a>
 						</nav>
-						<slot name="reader-rail" />
+						<div class="reader-rail-scroll" tabindex="-1">
+							<slot name="reader-rail" />
+						</div>
 					</div>
 				) : (
 					<header class="profile">

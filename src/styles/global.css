@@ -339,3 +339,29 @@
 		font-size: 0.95rem;
 	}
 }
+
+/* Sticky only on screens with room for the link and a useful part of the
+   outline; shorter windows and print keep the rail in the page flow. */
+@media screen and (width >= 66rem) and (height >= 30rem) {
+	/* Keep the back link and the post outline in view while reading. */
+	.reader-rail {
+		position: sticky;
+		top: 3.5rem;
+		display: flex;
+		flex-direction: column;
+		max-height: calc(100dvh - 3.5rem - 4rem);
+		margin-bottom: 0;
+	}
+
+	/* Only the post's own rail content scrolls, so the back link stays put.
+	   The padding and matching negative margin leave room for focus rings. */
+	.reader-rail-scroll {
+		min-height: 0;
+		overflow-y: auto;
+		margin: 0 -0.5rem -0.5rem;
+		padding: 0 0.5rem 0.5rem;
+		scroll-padding-block: 0.5rem;
+		scrollbar-width: thin;
+		scrollbar-color: var(--subtle) transparent;
+	}
+}
