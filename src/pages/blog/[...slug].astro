@@ -71,7 +71,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	tags={entry.data.tags}
 >
 	<div slot="reader-rail" class="post-margin">
-		<div class="post-details"><PostDetails {...details} /></div>
+		<aside class="post-details" aria-label="Post details"><PostDetails {...details} /></aside>
 		{
 			groups.length > 0 && (
 				<PostOutline groups={groups}>
@@ -135,6 +135,41 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 	prepareHeadings();
 	document.addEventListener("astro:after-swap", prepareHeadings);
 
+	const CODE = ".blog-content pre";
+	const TABLE = ".blog-content .table-scroll";
+	function regionName(el: Element): string | undefined {
+		if (el.matches(CODE)) {
+			const n = Array.from(document.querySelectorAll(CODE)).indexOf(el) + 1;
+			return `Scrollable code ${n}`;
+		}
+		if (el.matches(TABLE)) {
+			const n = Array.from(document.querySelectorAll(TABLE)).indexOf(el) + 1;
+			return `Scrollable table ${n}`;
+		}
+		return undefined;
+	}
+	function syncLabel(el: Element): void {
+		if (!el.matches(`${CODE}, ${TABLE}`)) return;
+		if (el.getAttribute("role") === "region") {
+			const name = regionName(el);
+			if (name) el.setAttribute("aria-label", name);
+		} else {
+			el.removeAttribute("aria-label");
+		}
+	}
+	// Each scroll region gets a unique name, and only while it is a region.
+	// Expressive Code and the ResizeObserver below own role and tabindex; this
+	// owns aria-label. The module runs once per session and <html> survives
+	// ClientRouter swaps, so one observer covers every post.
+	new MutationObserver((records) => {
+		for (const r of records) syncLabel(r.target as Element);
+	}).observe(document.documentElement, {
+		subtree: true,
+		attributes: true,
+		attributeFilter: ["role"],
+	});
+	document.querySelectorAll(`${CODE}, ${TABLE}`).forEach(syncLabel);
+
 	// A previously hidden tab can miss Expressive Code's idle focus update.
 	// Watch those blocks and table wrappers, leaving ordinary code to the plugin.
 	document.addEventListener("astro:page-load", () => {
@@ -149,16 +184,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 				if (region.scrollWidth > region.clientWidth) {
 					region.tabIndex = 0;
 					region.setAttribute("role", "region");
-					region.setAttribute(
-						"aria-label",
-						region.matches("pre")
-							? "Scrollable code"
-							: "Scrollable table",
-					);
 				} else {
 					region.removeAttribute("tabindex");
 					region.removeAttribute("role");
-					region.removeAttribute("aria-label");
 				}
 			}
 		});
