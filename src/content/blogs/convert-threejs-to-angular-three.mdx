@@ -564,7 +564,7 @@ The difference is `GalleryComponent` creates the **Frames** for the artworks and
 We'll be looking at the `createEnv()` method in the `GalleryComponent` that sets up the environment for the gallery. More specifically,
 we'll look at `addCornerLights()` and the two callbacks `onModelLoaded()` and `onLoadWallsLoaded()`.
 
-```angular-ts 'this.addCornerLights();' 'this.onModelLoaded( model );' 'this.onLoadWallsLoaded( model );'
+```angular-ts 'this.addCornerLights();' 'this.onModelLoaded(model);' 'this.onLoadWallsLoaded(model);'
 export class GalleryComponent extends SceneComponent {
 	/* more code */
 	createEnv() {
@@ -773,7 +773,7 @@ First off, we compose `<app-controls />` to set up the `OrbitControls`. We'll sk
     <TabItem label="GalleryLights">
 Composition is the key here once again. We compose `<app-lights />` (1) to set up the default lights then add 3 `PointLight` to the scene to create a corner light effect. Since we operate on the template, we can leverage control flow like `@for` to create the corner lights based on the predefined corner `positions` (2).
 
-```angular-ts {'1': 13} {'2': 16-18}
+```angular-ts {'1': 17} {'2': 20-27}
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -821,7 +821,7 @@ export class GalleryLights {
 
 For the floor, we use `ngt-primitive` in combination with `injectNgtsGLTFLoader()`. Interestingly, we also use `injectNgtsTextureLoader()` to load a _dictionary_ of textures for the floor. We then apply the textures to the `MeshStandardMaterial` for the floor.
 
-```angular-ts {'1': 10, 17} {'2': 18-22} {'3': 72-74}
+```angular-ts {'1': 24,31} {'2': 32-36} {'3': 87-89}
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -936,7 +936,7 @@ export class Floor {
 
 The walls is straightforward with `ngt-primitive` and `injectNgtsGLTFLoader()`
 
-```angular-ts {'1': 9} {'2': 16}
+```angular-ts {'1': 14} {'2': 21}
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -1032,7 +1032,7 @@ Let's look at the rewrite Angular Three version
 
 First, we use the `ngt-group` to create the `Group` that contains all 5 image frames. Our `Frames` component accepts an Input `artworks` which is an array of `Artwork` objects. We use the `@for` control-flow to iterate over the `artworks` array to create a `Frame` for each artwork. We also create a `CylinderGeometry` that all 5 `Frame` will share.
 
-```angular-ts {'1': 5,12} {'2': 19} {'3': 6-11} {'4': 21}
+```angular-ts {'1': 5,9} {'2': 16} {'3': 6-8} {'4': 18}
 @Component({
 	selector: "app-frames",
 	standalone: true,
@@ -1250,7 +1250,7 @@ Notice how we can use **Template Variable** `#canvasMesh` to reference the `Mesh
 <Tabs>
     <TabItem label="Vanilla THREE.js">
 A lot is going on here to create the UI Buttons (Previous, Info, Next). These are created via `three-mesh-ui` library. The main key of this part is that these elements in the Canvas have to be interactive and have event listeners attached to them. This is tricky in THREE.js because the elements **do not** have DOM events as they're elements in a Canvas. This is where the Interaction Manager comes in but it is not developer friendly to add interactions to 3D elements.
-```angular-ts {'Creating the buttons with createUI()': 2-3} {'Creating the group of buttons with createInteractiveButtons()': 12-13} {'Creating the container Block': 26-27} {'Looping through the buttons to create each button': 43-44} {'Creating the button with createButton()': 45-46} {'Each button is a Block': 54-55} {'with a Text inside': 58-59} {'with event listener via Interaction Manager': 79-81}
+```angular-ts {'Creating the buttons with createUI()': 2-3} {'Creating the group of buttons with createInteractiveButtons()': 13-14} {'Creating the container Block': 28-29} {'Looping through the buttons to create each button': 45-46} {'Creating the button with createButton()': 47-48} {'Each button is a Block': 57-58} {'with a Text inside': 61-62} {'with event listener via Interaction Manager': 82-84}
 createFrame ( artwork: Artwork ) {
 
     const buttons = this.createUI( artwork );
@@ -1439,7 +1439,7 @@ We skip a couple of methods like `placeFrame()`, `focusFrame()`, and `moveFrame(
 
 <Tabs>
     <TabItem label="FramesComponent">
-```angular-ts {'1 onFramesGroupAttached() to focus the first frame': 7-8, 43-44} {'2 onFrameAttached() to position the frame': 14-15,31-32}
+```angular-ts {'1 onFramesGroupAttached() to focus the first frame': 7-8,44-45} {'2 onFrameAttached() to position the frame': 14-15,32-33}
 @Component({
 	selector: 'app-frames',
 	standalone: true,
@@ -1534,7 +1534,7 @@ export class Frame {
 
 Last step is to convert the Next, Previous, and Play Info events over. This is done by emitting the `next`, `previous`, and `playInfo` outputs from the `FrameButtons` component -> `Frame` component then handle the events in `Frames` component.
 
-```angular-ts {'Listen to the events': 11-14} {'onNext() to go to the next Artwork index': 33-34} {'onPrevious() to go to the previous Artwork index': 44-45} {'onPlayInfo() to play the info with Web Speech API': 55-56}
+```angular-ts {'Listen to the events': 15-18} {'onNext() to go to the next Artwork index': 37-38} {'onPrevious() to go to the previous Artwork index': 48-49} {'onPlayInfo() to play the info with Web Speech API': 59-60}
 @Component({
 	selector: "app-frames",
 	standalone: true,
@@ -1549,6 +1549,7 @@ Last step is to convert the Next, Previous, and Play Info events over. This is d
 					[artwork]="artwork"
 					[geometry]="geometry"
 					(frameAttached)="onFrameAttached($event, $index)"
+
 					(next)="onNext($event)"
 					(previous)="onPrevious($event)"
 					(playInfo)="onPlayInfo($event)"
@@ -1570,6 +1571,7 @@ export class Frames {
 	private frames = signal<Group>(null!);
 	private angle = computed(() => (Math.PI * 2) / this.artworks().length || 5);
 
+
 	onNext(currentId: number) {
 		const currentFrame = this.frames().children[currentId];
 		this.resetFramePosition(currentFrame);
@@ -1580,6 +1582,7 @@ export class Frames {
 		this.focusFrame(this.frames().children[i]);
 	}
 
+
 	onPrevious(currentId: number) {
 		const currentFrame = this.frames().children[currentId];
 		this.resetFramePosition(currentFrame);
@@ -1589,6 +1592,7 @@ export class Frames {
 		this.rotateFrames(-72);
 		this.focusFrame(this.frames().children[i]);
 	}
+
 
 	onPlayInfo(artwork: Artwork) {
 		const text = artwork.description || artwork.title;

@@ -82,8 +82,12 @@ export function App() {
 
 	return (
 		<Canvas>
+
 			<Selection>
+
+
 				<Select
+
 					enabled={hovered}
 					onPointerOver={() => hover(true)}
 					onPointerOut={() => hover(false)}
@@ -94,6 +98,7 @@ export function App() {
 				</Select>
 
 				<EffectComposer>
+
 					<Outline />
 				</EffectComposer>
 			</Selection>
@@ -154,7 +159,9 @@ export function Selection({
 	enabled?: boolean;
 	children: React.ReactNode;
 }) {
+
 	const [selected, select] = useState<THREE.Object3D[]>([]);
+
 
 	const value = useMemo(
 		() => ({ selected, select, enabled }),
@@ -162,6 +169,7 @@ export function Selection({
 	);
 
 	return (
+
 		<selectionContext.Provider value={value}>
 			{children}
 		</selectionContext.Provider>
@@ -415,10 +423,15 @@ export type SelectApi = {
 	enabled?: boolean;
 } & JSX.IntrinsicElements["group"];
 
+
 export function Select({ enabled = false, children, ...props }: SelectApi) {
+
+
 	const group = useRef<THREE.Group>(null!);
 
+
 	const api = useContext(selectionContext);
+
 
 	useEffect(() => {
 		/* Effect body is irrelevant here. */
@@ -426,6 +439,7 @@ export function Select({ enabled = false, children, ...props }: SelectApi) {
 	}, [enabled, children, api]);
 
 	return (
+
 		<group ref={group} {...props}>
 			{children}
 		</group>

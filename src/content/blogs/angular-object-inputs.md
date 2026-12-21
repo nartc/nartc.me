@@ -79,9 +79,11 @@ However, the above approach has a few drawbacks:
 ```angular-ts {'Missing type information': 3-6} {'but we can fix it': 8-9}
 @Component({})
 export class NgtcPhysics {
+
 	defaultContactMaterial = input({ contactEquationStiffness: 1e6 });
 	isPaused = input(false);
 	solver = input("GS");
+
 
 	broadphase = input<NgtcPhysicsInputs["broadphase"]>("Naive");
 }
@@ -122,7 +124,9 @@ export class NgtcPhysics {
 	}));
 
 	constructor() {
+
 		afterNextRender(() => {
+
 			const worker = new CannonWorkerAPI(this.options());
 		});
 	}
@@ -145,6 +149,7 @@ Let's revisit `NgtcPhysics` and turn out inputs into a single `options` input, w
 ```angular-ts {'providing a single input with defaultOptions as default values': 3-4}
 @Component({})
 export class NgtcPhysics {
+
 	options = input(defaultOptions);
 }
 ```
@@ -164,10 +169,11 @@ This does not work because the object `{ gravity: [0, -20, 0] }` that the consum
 
 The fix is simple though: `transform` is the answer
 
-```angular-ts {'transforming options on top of defaultOptions': 4-5}
+```angular-ts {'transforming options on top of defaultOptions': 4-8}
 @Component({})
 export class NgtcPhysics {
 	options = input(defaultOptions, {
+
 		transform: (options: Partial<NgtcPhysicsInputs>) => ({
 			...defaultOptions,
 			...options,
@@ -190,9 +196,10 @@ export function mergeOptions<TOptions extends object>(
 
 Let's refactor `NgtcPhysics`
 
-```angular-ts {'using mergeOptions': 3-4}
+```angular-ts {'using mergeOptions': 3-6}
 @Component({})
 export class NgtcPhysics {
+
 	options = input(defaultOptions, {
 		transform: mergeOptions(defaultOptions),
 	});
@@ -226,11 +233,13 @@ export class SomeDirective {
 
 The root cause is when we use `<div someDirective></div>`, we provide an empty string `''` to `someDirective` input and that does not pass the type-checking for `Partial<OptionsType>`. We can fix this by modifying `mergeOptions` function as following:
 
-```typescript {'accepting empty string as a valid value': 2-3} {'return defaultOptions for that case': 4-5}
+```typescript {'accepting empty string as a valid value': 4-5} {'return defaultOptions for that case': 6-7}
 export function mergeOptions<TOptions extends object>(
 	defaultOptions: TOptions,
 ) {
+
 	return (value: Partial<TOptions> | "") => {
+
 		if (value === "") return defaultOptions;
 		return { ...defaultOptions, ...value };
 	};
