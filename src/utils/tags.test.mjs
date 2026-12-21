@@ -180,3 +180,56 @@ test("the input is not mutated", () => {
 	assert.deepEqual(posts, before);
 	assert.ok(posts.every((entry, index) => entry === order[index]));
 });
+
+test("a draft sharing a published tag stays hidden and doesn't set the label", () => {
+	const posts = [
+		post("newer-draft", ["ANGULAR"], true),
+		post("older", ["Angular"]),
+	];
+	const published = buildTagPages(posts, { includeDrafts: false });
+	assert.equal(published.length, 1);
+	assert.equal(published[0].label, "Angular");
+	assert.deepEqual(ids(published[0]), ["older"]);
+	const all = buildTagPages(posts, { includeDrafts: true });
+	assert.equal(all.length, 1);
+	assert.equal(all[0].label, "ANGULAR");
+	assert.deepEqual(ids(all[0]), ["newer-draft", "older"]);
+});
+
+test("whitespace, apostrophes, version numbers and symbol-only tags", () => {
+	for (const [name, slug] of [
+		[" Angular ", "angular"],
+		["What's New", "whats-new"],
+		["What’s New", "whats-new"],
+		["1.2.3", "1-2-3"],
+		["+", "plus"],
+		["#", "sharp"],
+	]) {
+		assert.equal(tagSlug(name), slug);
+	}
+	const pages = buildTagPages(
+		[post("a", ["Angular"]), post("b", [" angular "])],
+		{ includeDrafts: false },
+	);
+	assert.equal(pages.length, 1);
+	assert.deepEqual(ids(pages[0]), ["a", "b"]);
+});
+
+test("a collision names every post that uses each spelling", () => {
+	assert.throws(
+		() =>
+			buildTagPages(
+				[
+					post("one", ["Three.js"]),
+					post("two", ["ThreeJS"]),
+					post("three", ["three.js"]),
+				],
+				{ includeDrafts: false },
+			),
+		(error) =>
+			error instanceof Error &&
+			['"one"', '"two"', '"three"'].every((id) =>
+				error.message.includes(id),
+			),
+	);
+});
