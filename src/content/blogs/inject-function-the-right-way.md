@@ -95,10 +95,10 @@ export class Model {
 This looks clean! But, `injectBeforeRender` comes with some limitations. Let's take a look at the following scenario
 
 ```diff
-export class Model {
-+   // Model now accepts an Input for renderPriority to customize the order of the code that runs in the animation loop
-+   @Input() renderPriority = 0;
-}
+ export class Model {
++	// Model now accepts an Input for renderPriority to customize the order of the code that runs in the animation loop
++	@Input() renderPriority = 0;
+ }
 ```
 
 ### Limitation 1: Input values aren't resolved in **Injection Context**, yet
@@ -144,20 +144,20 @@ We cannot fix the limitations but we can at least workaround them by making our 
 First, let's work on the _extra caveat_. This one is easy because we can use a utility provided by Angular [`assertInInjectionContext()`](https://angular.io/api/core/assertInInjectionContext)
 
 ```diff
-/* extra typings in this snippet are irrelevant */
-import { NgtStore } from "angular-three";
-+ import { assertInInjectionContext } from "@angular/core";
+ /* extra typings in this snippet are irrelevant */
+ import { NgtStore } from "angular-three";
++import { assertInInjectionContext } from "@angular/core";
 
-export function injectBeforeRender(
-    cb: NgtBeforeRenderRecord["callback"],
-    priority = 0,
-) {
-+   assertInInjectionContext(injectBeforeRender);
-    const store = inject(NgtStore);
-    const cleanup = store.get("internal").subscribe(cb, priority, store);
-    inject(DestroyRef).onDestroy(() => void cleanup());
-    return cleanup;
-}
+ export function injectBeforeRender(
+ 	cb: NgtBeforeRenderRecord["callback"],
+ 	priority = 0,
+ ) {
++	assertInInjectionContext(injectBeforeRender);
+ 	const store = inject(NgtStore);
+ 	const cleanup = store.get("internal").subscribe(cb, priority, store);
+ 	inject(DestroyRef).onDestroy(() => void cleanup());
+ 	return cleanup;
+ }
 ```
 
 And with that, the _extra caveat_ is taken care of. When `injectBeforeRender` throws (in dev mode), we will see an error stating that `injectBeforeRender` being invoked outside of an **Injection Context**.
@@ -165,21 +165,21 @@ And with that, the _extra caveat_ is taken care of. When `injectBeforeRender` th
 To work around the limitations, we need to allow our CIF to accept an _optional parameter_ of type `Injector`. An `Injector` represents the **Injection Context** that provides that `Injector`. With the `Injector` argument, the consumers can **control** the **Injection Context** that a CIF is invoked. We want it to be _optional_ because most of the times, it should not be needed.
 
 ```diff
-/* extra typings in this snippet are irrelevant */
-import { NgtStore } from "angular-three";
-import { assertInInjectionContext } from "@angular/core";
+ /* extra typings in this snippet are irrelevant */
+ import { NgtStore } from "angular-three";
+ import { assertInInjectionContext } from "@angular/core";
 
-export function injectBeforeRender(
-    cb: NgtBeforeRenderRecord["callback"],
--   priority = 0,
-+   { priority = 0, injector }: { priority?: number; injector?: Injector } = {},
-) {
-    assertInInjectionContext(injectBeforeRender);
-    const store = inject(NgtStore);
-    const cleanup = store.get("internal").subscribe(cb, priority, store);
-    inject(DestroyRef).onDestroy(() => void cleanup());
-    return cleanup;
-}
+ export function injectBeforeRender(
+ 	cb: NgtBeforeRenderRecord["callback"],
+-	priority = 0,
++	{ priority = 0, injector }: { priority?: number; injector?: Injector } = {},
+ ) {
+ 	assertInInjectionContext(injectBeforeRender);
+ 	const store = inject(NgtStore);
+ 	const cleanup = store.get("internal").subscribe(cb, priority, store);
+ 	inject(DestroyRef).onDestroy(() => void cleanup());
+ 	return cleanup;
+ }
 ```
 
 Half way there! Our `CIF` now has `injector` argument but it has to decide whether to use that **custom** injector or use the **default** injector (i.e: the current **Injection Context** that the CIF is invoked in). To achieve this, we will create a function that will guarantee anything below it is running in an **Injection Context**
@@ -196,24 +196,24 @@ export function assertInjector(fn: Function, injector?: Injector): Injector {
 With this, we can update our CIF as follow
 
 ```diff
-/* extra typings in this snippet are irrelevant */
-import { NgtStore } from "angular-three";
-+ import { assertInjector } from './assert-injector';
+ /* extra typings in this snippet are irrelevant */
+ import { NgtStore } from "angular-three";
++import { assertInjector } from './assert-injector';
 
-export function injectBeforeRender(
-    cb: NgtBeforeRenderRecord["callback"],
-    { priority = 0, injector }: { priority?: number; injector?: Injector } = {},
-) {
--   assertInInjectionContext(injectBeforeRender);
-+   injector = assertInjector(injectBeforeRender, injector);
-+   // 👆 injector is guaranteed to be an Injector instance whether it is custom or default
-+   return runInInjectionContext(injector, () => {
-        const store = inject(NgtStore);
-        const cleanup = store.get("internal").subscribe(cb, priority, store);
-        inject(DestroyRef).onDestroy(() => void cleanup());
-        return cleanup;
-+   })
-}
+ export function injectBeforeRender(
+ 	cb: NgtBeforeRenderRecord["callback"],
+ 	{ priority = 0, injector }: { priority?: number; injector?: Injector } = {},
+ ) {
+-	assertInInjectionContext(injectBeforeRender);
++	injector = assertInjector(injectBeforeRender, injector);
++	// 👆 injector is guaranteed to be an Injector instance whether it is custom or default
++	return runInInjectionContext(injector, () => {
+ 		const store = inject(NgtStore);
+ 		const cleanup = store.get("internal").subscribe(cb, priority, store);
+ 		inject(DestroyRef).onDestroy(() => void cleanup());
+ 		return cleanup;
++	})
+ }
 ```
 
 ### Why do we use `runInInjectionContext`?

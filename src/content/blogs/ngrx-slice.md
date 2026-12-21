@@ -251,14 +251,14 @@ The return value of `createSlice` is an object with the shape `{ actions, select
 
 ```tsx
 @NgModule({
-  imports: [
-    /* ... */
-    // before: StoreModule.forFeature({ name: 'counter', reducer: counterReducer })
-    StoreModule.forFeature(CounterFeature),
-    EffectsModule.forFeature([CounterEffect]),
-    /* ... */
-  ],
-  declarations: [CounterComponent],
+	imports: [
+		/* ... */
+		// before: StoreModule.forFeature({ name: 'counter', reducer: counterReducer })
+		StoreModule.forFeature(CounterFeature),
+		EffectsModule.forFeature([CounterEffect]),
+		/* ... */
+	],
+	declarations: [CounterComponent],
 })
 ```
 

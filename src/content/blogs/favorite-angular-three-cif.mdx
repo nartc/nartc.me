@@ -61,20 +61,20 @@ This is quite verbose to have to inject two symbols to opt into the Animation Lo
 `injectBeforeRender` which composes `injectNgtStore` and `inject(DestroyRef)`.
 
 ```diff
-export class Model {
--   #store = injectNgtStore();
--   #destroyRef = inject(DestroyRef);
+ export class Model {
+-	#store = injectNgtStore();
+-	#destroyRef = inject(DestroyRef);
 
-    constructor() {
--       const unsubscribe = this.#store.get("internal").subscribe(() => {
--           /* before render logic */
--       });
--       this.#destroyRef.onDestroy(unsubscribe);
-+       injectBeforeRender(() => {
-+           /* before render logic */
-+       })
-    }
-}
+ 	constructor() {
+-		const unsubscribe = this.#store.get("internal").subscribe(() => {
+-			/* before render logic */
+-		});
+-		this.#destroyRef.onDestroy(unsubscribe);
++		injectBeforeRender(() => {
++			/* before render logic */
++		})
+ 	}
+ }
 ```
 
 Code: [https://github.com/angular-threejs/angular-three/blob/platform/libs/core/src/lib/before-render.ts](https://github.com/angular-threejs/angular-three/blob/platform/libs/core/src/lib/before-render.ts)
@@ -116,24 +116,24 @@ Not to mention, we need to do the same thing for different models components in 
 _all_ (maybe) the problems. Let's take a look
 
 ```diff
-export class Car {
--   #gltfLoader = new GLTFLoader();
--   // Optional: Provide a DRACOLoader instance to decode compressed mesh data
--   #dracoLoader = new DRACOLoader();
+ export class Car {
+-	#gltfLoader = new GLTFLoader();
+-	// Optional: Provide a DRACOLoader instance to decode compressed mesh data
+-	#dracoLoader = new DRACOLoader();
 
--   #model = signal<GLTF | null>(null);
-+   #model = injectNgtsGLTFLoader(() => 'assets/car.glb');
-    scene = computed(() => this.#model()?.scene);
+-	#model = signal<GLTF | null>(null);
++	#model = injectNgtsGLTFLoader(() => 'assets/car.glb');
+ 	scene = computed(() => this.#model()?.scene);
 
-    constructor() {
--       this.#dracoLoader.setDecoderPath("/examples/jsm/libs/draco/");
--       this.#gltfLoader.setDRACOLoader(this.#dracoLoader);
+ 	constructor() {
+-		this.#dracoLoader.setDecoderPath("/examples/jsm/libs/draco/");
+-		this.#gltfLoader.setDRACOLoader(this.#dracoLoader);
 
--       this.#gltfLoader.load("assets/car.glb", (gltf) => {
--           this.#model.set(gltf);
--       });
-    }
-}
+-		this.#gltfLoader.load("assets/car.glb", (gltf) => {
+-			this.#model.set(gltf);
+-		});
+ 	}
+ }
 ```
 
 `injectNgtsGLTFLoader` does several things underneath:

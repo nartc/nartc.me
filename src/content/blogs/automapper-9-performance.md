@@ -248,31 +248,31 @@ However though, the problem was what the old `map()` did with it — per call, p
 
 ```ts
 for (let i = 0; i < propsToMap.length; i++) {
- // re-destructure the nested tuple, with default fallbacks, every time
- const [
-  destinationMemberPath,
-  [, [transformationMapFn, [preCond, preCondDefault = undefined] = []]],
-  [destinationMemberIdentifier, sourceMemberIdentifier] = [],
- ] = propsToMap[i];
+	// re-destructure the nested tuple, with default fallbacks, every time
+	const [
+		destinationMemberPath,
+		[, [transformationMapFn, [preCond, preCondDefault = undefined] = []]],
+		[destinationMemberIdentifier, sourceMemberIdentifier] = [],
+	] = propsToMap[i];
 
- // recompute whether the identifiers are the same (invariant per mapping)
- let hasSameIdentifier = /* isMappableIdentifier(...) && ... */;
+	// recompute whether the identifiers are the same (invariant per mapping)
+	let hasSameIdentifier = /* isMappableIdentifier(...) && ... */;
 
- // allocate a fresh setMember closure for this member
- const setMember = (valFn) => {
-  /* try/catch around the write */
- };
+	// allocate a fresh setMember closure for this member
+	const setMember = (valFn) => {
+		/* try/catch around the write */
+	};
 
- // rebuild the configured-keys list (identical every call)
- configuredKeys.push(destinationMemberPath[0]);
+	// rebuild the configured-keys list (identical every call)
+	configuredKeys.push(destinationMemberPath[0]);
 
- // and finally: figure out what KIND of member this is... again, yeah again
- if (transformationMapFn[MapFnClassId.type] === TransformationType.MapInitialize) {
-  // ... 60 lines of type checks, array checks, nested checks ...
-  setMember(() => mapInitializedValue); // another thunk allocation
- } else {
-  setMember(() => mapMember(transformationMapFn /* ... */)); // thunk + ANOTHER type switch inside
- }
+	// and finally: figure out what KIND of member this is... again, yeah again
+	if (transformationMapFn[MapFnClassId.type] === TransformationType.MapInitialize) {
+		// ... 60 lines of type checks, array checks, nested checks ...
+		setMember(() => mapInitializedValue); // another thunk allocation
+	} else {
+		setMember(() => mapMember(transformationMapFn /* ... */)); // thunk + ANOTHER type switch inside
+	}
 }
 ```
 
@@ -287,18 +287,18 @@ Three commits turned this **interpreter** into more of a **compiler**.
 ```ts
 // at createMap — once per mapping
 function compileStep(prop) {
- // hoist everything invariant into the closure, NOW:
- const mapInitializeFn = /* extracted from the tuple */;
- const sameIdentifierCandidate = /* the identifier comparison, decided once */;
- const destinationIsPrimitive = isPrimitiveConstructor(prop.destinationMemberIdentifier);
- // the TransformationType switch happens HERE, once —
- // each branch returns a different specialized closure
+	// hoist everything invariant into the closure, NOW:
+	const mapInitializeFn = /* extracted from the tuple */;
+	const sameIdentifierCandidate = /* the identifier comparison, decided once */;
+	const destinationIsPrimitive = isPrimitiveConstructor(prop.destinationMemberIdentifier);
+	// the TransformationType switch happens HERE, once —
+	// each branch returns a different specialized closure
 
- return (ctx) => {
-  // only per-object work survives to run time
-  const value = mapInitializeFn(ctx.sourceObject);
-  // ... assign it ...
- };
+	return (ctx) => {
+		// only per-object work survives to run time
+		const value = mapInitializeFn(ctx.sourceObject);
+		// ... assign it ...
+	};
 }
 
 const steps = props.map(compileStep);

@@ -83,16 +83,16 @@ From here, we can `cd apps/docs` and run the scripts to `start` or `build` our D
 With the current setup, we can integrate Docusaurus with Nx with one small configuration. Open up `workspace.json` and add the following
 
 ```diff
-{
-  "$schema": "./node_modules/nx/schemas/workspace-schema.json",
-  "version": 2,
-  "projects": {
-    "ui": "libs/ui",
-+   "docs": {
-+     "root": "apps/docs"
-+   }
-  }
-}
+ {
+ 	"$schema": "./node_modules/nx/schemas/workspace-schema.json",
+ 	"version": 2,
+ 	"projects": {
+ 		"ui": "libs/ui",
++		"docs": {
++			"root": "apps/docs"
++		}
+ 	}
+ }
 ```
 
 Here, we tell Nx that there is a project called `docs` under `apps/docs`.
@@ -124,33 +124,33 @@ npx nx build docs
 With the current setup, we will see that our `docusaurus build` isn’t cached. The reason is Nx does not know about the output of `docusaurus build`, which is `apps/docs/build`. Conveniently, we can tell Nx about that by adding the following property to `apps/docs/package.json`
 
 ```diff
-{
-  "name": "docs",
-  "version": "0.0.0",
-  "private": true,
-  "scripts": {
-    ...
-  },
-  "dependencies": {
-    ...
-  },
-  "devDependencies": {
-		...
-  },
-  "browserslist": {
-		...
-  },
-  "engines": {
-    "node": ">=16.14"
-  },
-+  "nx": {
-+    "targets": {
-+      "build": {
-+        "outputs": ["apps/docs/build"]
-+      }
-+    }
-+  }
-}
+ {
+ 	"name": "docs",
+ 	"version": "0.0.0",
+ 	"private": true,
+ 	"scripts": {
+ 		...
+ 	},
+ 	"dependencies": {
+ 		...
+ 	},
+ 	"devDependencies": {
+ 		...
+ 	},
+ 	"browserslist": {
+ 		...
+ 	},
+ 	"engines": {
+ 		"node": ">=16.14"
+ 	},
++	"nx": {
++		"targets": {
++			"build": {
++				"outputs": ["apps/docs/build"]
++			}
++		}
++	}
+ }
 ```
 
 Now, running `npx nx build docs` might yield something like this
@@ -174,37 +174,37 @@ In addition to specifying the `outputs`, we can also specify the `inputs` that c
 Docusaurus comes with both documentation and blogging capabilities. We’d like to continue using the documentation capability in this scenario, but we want to hold off on blogging. But, we do not want to remove everything that relates to blogging capability. With `inputs` configuration, we can tell Nx to invalidate the cache only if the files in `apps/docs/docs` change
 
 ```diff
-{
-  "name": "docs",
-  "version": "0.0.0",
-  "private": true,
-  "scripts": {
-    ...
-  },
-  "dependencies": {
-    ...
-  },
-  "devDependencies": {
-		...
-  },
-  "browserslist": {
-		...
-  },
-  "engines": {
-    "node": ">=16.14"
-  },
-  "nx": {
-    "targets": {
-      "build": {
-+       "inputs": [
-+         "{projectRoot}/docs/*.(md|mdx)",
-+         "{projectRoot}/docs/**/*.(md|mdx)"
-+       ],
-        "outputs": ["apps/docs/build"]
-      }
-    }
-  }
-}
+ {
+ 	"name": "docs",
+ 	"version": "0.0.0",
+ 	"private": true,
+ 	"scripts": {
+ 		...
+ 	},
+ 	"dependencies": {
+ 		...
+ 	},
+ 	"devDependencies": {
+ 		...
+ 	},
+ 	"browserslist": {
+ 		...
+ 	},
+ 	"engines": {
+ 		"node": ">=16.14"
+ 	},
+ 	"nx": {
+ 		"targets": {
+ 			"build": {
++				"inputs": [
++					"{projectRoot}/docs/*.(md|mdx)",
++					"{projectRoot}/docs/**/*.(md|mdx)"
++				],
+ 				"outputs": ["apps/docs/build"]
+ 			}
+ 		}
+ 	}
+ }
 ```
 
 That’s it. Now only changes to markdown files under `apps/docs/docs` invalidate the cache of our Docusaurus build.

@@ -90,16 +90,16 @@ At first glance, it seems easy. We'll go through each step.
   iterate through the object keys
 
     ```diff
-    + type FieldOption<TObject extends Record<string, unknown>> = keyof TObject | {
-    +     field: keyof TObject;
-    +     mapFn: (value: TObject[keyof TObject]) => string;
-    + }
+    +type FieldOption<TObject extends Record<string, unknown>> = keyof TObject | {
+    +	field: keyof TObject;
+    +	mapFn: (value: TObject[keyof TObject]) => string;
+    +}
 
-    declare function table<TItem extends Record<string, unknown>>(
-        items: TItem[],
-    -   fieldOptions: any[],
-    +   fieldOptions: FieldOption<TItem>[]
-    ): void;
+     declare function table<TItem extends Record<string, unknown>>(
+     	items: TItem[],
+    -	fieldOptions: any[],
+    +	fieldOptions: FieldOption<TItem>[]
+     ): void;
     ```
 
     With the above type declaration, `FieldOption<{foo: string, bar: number}` is as follow

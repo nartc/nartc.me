@@ -221,14 +221,14 @@ our component. So, let's go back to `src/pages/index.astro` and make the followi
 Additionally, we also need to update `astro.config.mjs` with the following change:
 
 ```diff lang="js"
-export default defineConfig({
-  integrations: [analogjsangular()],
-+  vite: {
-+    ssr: {
-+      noExternal: ["angular-three", "three", "ngx-resize"],
-+    },
-+  },
-});
+ export default defineConfig({
+ 	integrations: [analogjsangular()],
++	vite: {
++		ssr: {
++			noExternal: ["angular-three", "three", "ngx-resize"],
++		},
++	},
+ });
 ```
 
 > If you do not care about SSR, you can skip the config change and use `client:only` instead of `client:load`.
@@ -254,17 +254,17 @@ To do so, we'll use `extend()` API from `angular-three` to expand the internal *
 Here, we are _teaching_ Angular Three how to render a `THREE.Mesh`, a `THREE.MeshBasicMaterial`, and a `THREE.BoxGeometry`
 
 ```diff lang="angular-ts"
-@Component({
-  standalone: true,
-  template: `
-+    <ngt-mesh>
-+      <ngt-box-geometry />
-+      <ngt-mesh-basic-material color="hotpink" />
-+    </ngt-mesh>
-  `,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-})
-class Scene {}
+ @Component({
+ 	standalone: true,
+ 	template: `
++		<ngt-mesh>
++			<ngt-box-geometry />
++			<ngt-mesh-basic-material color="hotpink" />
++		</ngt-mesh>
+ 	`,
+ 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+ })
+ class Scene {}
 ```
 
 Notice how we use `ngt-*` to render our 3D objects. `extend()` turns what we pass in into a **catalogue** of HTML Custom Element tags prefixed with `ngt-`
@@ -285,9 +285,9 @@ Our canvas is a little too small. This is because of two reasons:
 a container with a specified `height`
 
 ```diff lang="angular-html"
-+ <div style="height: 600px">
-    <Experience client:load />
-+ </div>
++<div style="height: 600px">
+ 	<Experience client:load />
++</div>
 ```
 
 The canvas will take up `600px` and our pink box will be more visible.
@@ -302,26 +302,26 @@ The canvas will take up `600px` and our pink box will be more visible.
 To animate our box, we can use `(beforeRender)` output on `<ngt-mesh>`
 
 ```diff lang="angular-ts"
-- import { NgtCanvas, extend } from "angular-three";
-+ import { NgtCanvas, extend, type NgtBeforeRenderEvent } from "angular-three";
+-import { NgtCanvas, extend } from "angular-three";
++import { NgtCanvas, extend, type NgtBeforeRenderEvent } from "angular-three";
 
-@Component({
-  standalone: true,
-  template: `
--   <ngt-mesh>
-+   <ngt-mesh (beforeRender)="onBeforeRender($event)">
-      <ngt-box-geometry />
-      <ngt-mesh-basic-material color="hotpink" />
-    </ngt-mesh>
-  `,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-})
-class Scene {
-+  onBeforeRender({ object, state }: NgtBeforeRenderEvent<THREE.Mesh>) {
-+    object.rotation.x += state.delta;
-+    object.rotation.y += state.delta;
-+  }
-}
+ @Component({
+ 	standalone: true,
+ 	template: `
+-		<ngt-mesh>
++		<ngt-mesh (beforeRender)="onBeforeRender($event)">
+ 			<ngt-box-geometry />
+ 			<ngt-mesh-basic-material color="hotpink" />
+ 		</ngt-mesh>
+ 	`,
+ 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+ })
+ class Scene {
++	onBeforeRender({ object, state }: NgtBeforeRenderEvent<THREE.Mesh>) {
++		object.rotation.x += state.delta;
++		object.rotation.y += state.delta;
++	}
+ }
 ```
 
 `(beforeRender)` allows our objects to participate in the animation loop that Angular Three creates to render the Scene Graph.
@@ -363,47 +363,47 @@ But wait, our box is now pitch black.
 We haven't added any lights yet. Imagine a dark room, there is no light that our box can reflect on. Let's add some lights
 
 ```diff lang="angular-ts"
-import {
-+ AmbientLight,
-  BoxGeometry,
-+ DirectionalLight,
-  Mesh,
-  MeshStandardMaterial,
-} from "three";
+ import {
++	AmbientLight,
+ 	BoxGeometry,
++	DirectionalLight,
+ 	Mesh,
+ 	MeshStandardMaterial,
+ } from "three";
 
-extend({
-  Mesh,
-  MeshStandardMaterial,
-  BoxGeometry,
-+ AmbientLight,
-+ DirectionalLight,
-});
+ extend({
+ 	Mesh,
+ 	MeshStandardMaterial,
+ 	BoxGeometry,
++	AmbientLight,
++	DirectionalLight,
+ });
 ```
 
 Next, let's update our template to render those lights
 
 ```diff lang="angular-ts"
-@Component({
-  standalone: true,
-  template: `
-+    <ngt-ambient-light [intensity]="Math.PI" />
-+    <ngt-directional-light [intensity]="Math.PI" />
+ @Component({
+ 	standalone: true,
+ 	template: `
++		<ngt-ambient-light [intensity]="Math.PI" />
++		<ngt-directional-light [intensity]="Math.PI" />
 
-    <ngt-mesh (beforeRender)="onBeforeRender($event)">
-      <ngt-box-geometry />
-      <ngt-mesh-standard-material color="hotpink" />
-    </ngt-mesh>
-  `,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-})
-class Scene {
-+  Math = Math;
+ 		<ngt-mesh (beforeRender)="onBeforeRender($event)">
+ 			<ngt-box-geometry />
+ 			<ngt-mesh-standard-material color="hotpink" />
+ 		</ngt-mesh>
+ 	`,
+ 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+ })
+ class Scene {
++	Math = Math;
 
-  onBeforeRender({ object, state }: NgtBeforeRenderEvent<THREE.Mesh>) {
-    object.rotation.x += state.delta;
-    object.rotation.y += state.delta;
-  }
-}
+ 	onBeforeRender({ object, state }: NgtBeforeRenderEvent<THREE.Mesh>) {
+ 		object.rotation.x += state.delta;
+ 		object.rotation.y += state.delta;
+ 	}
+ }
 ```
 
 Voila! Now our box looks so much better, with dimensionality, like a real box.
@@ -422,57 +422,57 @@ our camera is **static**. However, we will be able to control our camera with th
 Let's teach Angular Three how to render `OrbitControls`
 
 ```diff lang="angular-ts"
-+ import { OrbitControls } from "three-stdlib";
++import { OrbitControls } from "three-stdlib";
 
-extend({
-  Mesh,
-  MeshStandardMaterial,
-  BoxGeometry,
-  AmbientLight,
-  DirectionalLight,
-+  OrbitControls,
-});
+ extend({
+ 	Mesh,
+ 	MeshStandardMaterial,
+ 	BoxGeometry,
+ 	AmbientLight,
+ 	DirectionalLight,
++	OrbitControls,
+ });
 ```
 
 Next, let's adjust our `Scene` component to render `OrbitControls`
 
 ```diff lang="angular-ts"
-import {
-  NgtCanvas,
-  extend,
-  type NgtBeforeRenderEvent,
-+  injectNgtStore,
-+  NgtArgs,
-} from "angular-three";
+ import {
+ 	NgtCanvas,
+ 	extend,
+ 	type NgtBeforeRenderEvent,
++	injectNgtStore,
++	NgtArgs,
+ } from "angular-three";
 
-@Component({
-  standalone: true,
-  template: `
-    <ngt-ambient-light [intensity]="Math.PI" />
-    <ngt-directional-light [intensity]="Math.PI" />
+ @Component({
+ 	standalone: true,
+ 	template: `
+ 		<ngt-ambient-light [intensity]="Math.PI" />
+ 		<ngt-directional-light [intensity]="Math.PI" />
 
-    <ngt-mesh (beforeRender)="onBeforeRender($event)">
-      <ngt-box-geometry />
-      <ngt-mesh-standard-material color="hotpink" />
-    </ngt-mesh>
+ 		<ngt-mesh (beforeRender)="onBeforeRender($event)">
+ 			<ngt-box-geometry />
+ 			<ngt-mesh-standard-material color="hotpink" />
+ 		</ngt-mesh>
 
-+    <ngt-orbit-controls *args="[camera(), domElement()]" />
-  `,
-+  imports: [NgtArgs],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-})
-class Scene {
-  Math = Math;
++		<ngt-orbit-controls *args="[camera(), domElement()]" />
+ 	`,
++	imports: [NgtArgs],
+ 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+ })
+ class Scene {
+ 	Math = Math;
 
-+  private store = injectNgtStore();
-+  camera = this.store.select("camera");
-+  domElement = this.store.select("gl", "domElement");
++	private store = injectNgtStore();
++	camera = this.store.select("camera");
++	domElement = this.store.select("gl", "domElement");
 
-  onBeforeRender({ object, state }: NgtBeforeRenderEvent<THREE.Mesh>) {
-    object.rotation.x += state.delta;
-    object.rotation.y += state.delta;
-  }
-}
+ 	onBeforeRender({ object, state }: NgtBeforeRenderEvent<THREE.Mesh>) {
+ 		object.rotation.x += state.delta;
+ 		object.rotation.y += state.delta;
+ 	}
+ }
 ```
 
 - We import `injectNgtStore` and `NgtArgs` from `angular-three`

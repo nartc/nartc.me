@@ -239,10 +239,10 @@ When a Directive is attached on `ng-template`, the Directive will have access to
 @Directive({/*...*/})
 export class SomeDirective {
 	constructor(
-    // 👇 the <!-- container --> comment
+		// 👇 the <!-- container --> comment
 		elRef: ElementRef<Comment>,
-    // 👇 the TemplateRef instance
-    // 👇.                   👇 you can use any specific generic here if you know what the Context is
+		// 👇 the TemplateRef instance
+		// 👇.                   👇 you can use any specific generic here if you know what the Context is
 		templateRef: TemplateRef<any>
 	) {
 		console.log(elRef.nativeElement.textContent): // logs: 'container'
@@ -275,7 +275,7 @@ In addition to the above, the Directive also has access to the Hierarchical Inje
 ```angular-ts
 @Component({
 	/*...*/,
-             // 👇 this will also be made available to SomeDirective
+	// 👇 this will also be made available to SomeDirective
 	providers: [SomeService]
 })
 export class SomeComponent {}

@@ -395,8 +395,8 @@ export class LoadingComponent extends SceneComponent {
 ```ts
 // create a Mesh imperatively with THREE.js
 this.particleLight = new Mesh(
-  new SphereGeometry( .05, 8, 8 ),
-  new MeshBasicMaterial( { color: 0xffffff } )
+	new SphereGeometry( .05, 8, 8 ),
+	new MeshBasicMaterial( { color: 0xffffff } )
 );
 // add the Mesh to the scene
 this.scene.add( this.particleLight );
@@ -1014,22 +1014,22 @@ The Frames are created by the `createFrames()` method in the vanilla THREE.js ve
 frames: Group<Object3DEventMap> = new Group();
 
 createFrames ( artworks: Artwork[], cb?: Function ) {
-    this.frames.name = 'Frames Group';
-    // Angle between frames
-    this.angle = ( Math.PI * 2 ) / artworks.length || 5;
+	this.frames.name = 'Frames Group';
+	// Angle between frames
+	this.angle = ( Math.PI * 2 ) / artworks.length || 5;
 
-    const frames = artworks.map( ( artwork, i ) => {
-      const f = this.placeFrame( this.createFrame( artwork ), i );
-      f.name = `Frame ${i}`;
-      return f;
-    } );
+	const frames = artworks.map( ( artwork, i ) => {
+		const f = this.placeFrame( this.createFrame( artwork ), i );
+		f.name = `Frame ${i}`;
+		return f;
+	} );
 
-    this.frames.add( ...frames );
+	this.frames.add( ...frames );
 
-    this.frames.position.set( 0, 1.6, 0 );
-    this.focusFrame( 0 );
+	this.frames.position.set( 0, 1.6, 0 );
+	this.focusFrame( 0 );
 
-    return this.frames;
+	return this.frames;
 }
 ```
 
@@ -1258,92 +1258,92 @@ A lot is going on here to create the UI Buttons (Previous, Info, Next). These ar
 ```angular-ts {'Creating the buttons with createUI()': 2-3} {'Creating the group of buttons with createInteractiveButtons()': 13-14} {'Creating the container Block': 28-29} {'Looping through the buttons to create each button': 45-46} {'Creating the button with createButton()': 47-48} {'Each button is a Block': 57-58} {'with a Text inside': 61-62} {'with event listener via Interaction Manager': 82-84}
 createFrame ( artwork: Artwork ) {
 
-    const buttons = this.createUI( artwork );
+	const buttons = this.createUI( artwork );
 
 
-    frame.add( buttons );
+	frame.add( buttons );
 
-    return frame;
+	return frame;
 
 }
 
 createUI ( artwork: Artwork ) {
 
-    const buttonsPanel = this.UIService.createInteractiveButtons( { buttons: this.buttons, id: artwork.id } );
-    buttonsPanel.position.x = 0;
-    buttonsPanel.position.y = -0.7;
-    buttonsPanel.position.z = -0.2;
+	const buttonsPanel = this.UIService.createInteractiveButtons( { buttons: this.buttons, id: artwork.id } );
+	buttonsPanel.position.x = 0;
+	buttonsPanel.position.y = -0.7;
+	buttonsPanel.position.z = -0.2;
 
-    buttonsPanel.rotateY( Math.PI );
-    buttonsPanel.rotateX( -0.55 );
+	buttonsPanel.rotateY( Math.PI );
+	buttonsPanel.rotateX( -0.55 );
 
-    return buttonsPanel;
+	return buttonsPanel;
 
 }
 
 createInteractiveButtons ( options: any ) {
-const ops = Object.assign( {}, this.defaultOptions, options );
+	const ops = Object.assign( {}, this.defaultOptions, options );
 
-    const container = new ThreeMeshUI.Block(
-      {
-        justifyContent: 'center',
-        contentDirection: 'row-reverse',
-        fontFamily: this.FontJSON,
-        fontTexture: this.FontImage,
-        fontSize: 0.1,
-        padding: 0.02,
-        borderRadius: 0.11,
-        height: 0.2,
-        width: options.buttons.length / 2,
-      }
-    );
-    container.name = ops.name;
-    this.container = container;
+	const container = new ThreeMeshUI.Block(
+		{
+			justifyContent: 'center',
+			contentDirection: 'row-reverse',
+			fontFamily: this.FontJSON,
+			fontTexture: this.FontImage,
+			fontSize: 0.1,
+			padding: 0.02,
+			borderRadius: 0.11,
+			height: 0.2,
+			width: options.buttons.length / 2,
+		}
+	);
+	container.name = ops.name;
+	this.container = container;
 
 
-    ops.buttons.forEach( ( o: any, i: number ) => {
+	ops.buttons.forEach( ( o: any, i: number ) => {
 
-      const button = this.createButton( ops.id, o );
-      this.container.add( button );
-    } );
+		const button = this.createButton( ops.id, o );
+		this.container.add( button );
+	} );
 
-    return container;
+	return container;
 
 };
 
 createButton ( id: number, ops?: any ) {
 
-    const btn = new ThreeMeshUI.Block( this.buttonOptions );
-    btn.name = `Frame ${id} ${ops.name}`;
+	const btn = new ThreeMeshUI.Block( this.buttonOptions );
+	btn.name = `Frame ${id} ${ops.name}`;
 
 
-    btn.add( new ThreeMeshUI.Text( {
-      content: ops.text,
-      name: `${ops.name} Text`,
-    } ) );
+	btn.add( new ThreeMeshUI.Text( {
+		content: ops.text,
+		name: `${ops.name} Text`,
+	} ) );
 
 
-    // @ts-ignore
-    btn.setupState( {
-      state: 'selected',
-      attributes: this.selectedAttributes,
-    } );
+	// @ts-ignore
+	btn.setupState( {
+		state: 'selected',
+		attributes: this.selectedAttributes,
+	} );
 
-    // @ts-ignore
-    btn.setupState( this.idleStateAttributes );
-    // @ts-ignore
-    btn.setupState( this.hoveredStateAttributes );
-
-
-    btn.position.set( -0.5, 0, 0 );
+	// @ts-ignore
+	btn.setupState( this.idleStateAttributes );
+	// @ts-ignore
+	btn.setupState( this.hoveredStateAttributes );
 
 
-    this.interactions.addToInteractions( btn );
-    this.interactions.addToColliders( { mesh: btn, name: ops.name, cb: () => { ops.onClick( id ); } } );
-    // @ts-ignore
-    btn.addEventListener( 'click', () => { ops.onClick( id ); } );
+	btn.position.set( -0.5, 0, 0 );
 
-    return btn;
+
+	this.interactions.addToInteractions( btn );
+	this.interactions.addToColliders( { mesh: btn, name: ops.name, cb: () => { ops.onClick( id ); } } );
+	// @ts-ignore
+	btn.addEventListener( 'click', () => { ops.onClick( id ); } );
+
+	return btn;
 
 }
 
