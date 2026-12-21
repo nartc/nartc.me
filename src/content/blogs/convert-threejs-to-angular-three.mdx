@@ -92,17 +92,17 @@ In addition, the `SceneComponent` also sets up some lights and an `OrbitControls
 export class SceneComponent {
 	/* more code */
 
-    ngAfterViewInit() {
-    	/* setup code */
+	ngAfterViewInit() {
+		/* setup code */
 
-    	// add lights
-    	this.addLights();
+		// add lights
+		this.addLights();
 
-    	// add controls
-    	this.addControls();
-    }
+		// add controls
+		this.addControls();
+	}
 
-    /* more code */
+	/* more code */
 
 }
 
@@ -243,32 +243,32 @@ import { HemisphereLight, SpotLight } from 'three'
 extend({ HemisphereLight })
 
 @Component({
-selector: 'app-lights',
-standalone: true,
-template: `
+	selector: 'app-lights',
+	standalone: true,
+	template: `
 		<ngt-hemisphere-light skyColor="#ffffff" groundColor="#bbbbff" [intensity]="0.5" />
 	`,
-changeDetection: ChangeDetectionStrategy.OnPush,
-schemas: [CUSTOM_ELEMENTS_SCHEMA],
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class Lights {
-protected Math = Math
+	protected Math = Math
 
-    private store = injectNgtStore()
-    private camera = this.store.select('camera')
-    private scene = this.store.select('scene')
+	private store = injectNgtStore()
+	private camera = this.store.select('camera')
+	private scene = this.store.select('scene')
 
-    constructor() {
-    	effect(() => {
-    		const [camera, scene] = [this.camera(), this.scene()]
-    		if (!camera || !scene) return
+	constructor() {
+		effect(() => {
+			const [camera, scene] = [this.camera(), this.scene()]
+			if (!camera || !scene) return
 
-    		const spotLight = new SpotLight(0xffffff, 30, 30, Math.PI / 4, 0.5)
-    		spotLight.position.set(0, -2, 0.64)
-    		camera.add(spotLight)
-    		scene.add(camera)
-    	})
-    }
+			const spotLight = new SpotLight(0xffffff, 30, 30, Math.PI / 4, 0.5)
+			spotLight.position.set(0, -2, 0.64)
+			camera.add(spotLight)
+			scene.add(camera)
+		})
+	}
 
 }
 
@@ -358,32 +358,37 @@ The loading Angular logo is a placeholder for the `art-loading` branch. In the A
 ```angular-ts 'extends SceneComponent' 'this.onLoad.bind( this )' 'this.createLight()'
 // inheritance from SceneComponent
 export class LoadingComponent extends SceneComponent {
-  /* more code */
+	/* more code */
 
-override ngAfterViewInit (): void {
-// sets up the building blocks
-super.ngAfterViewInit();
+	override ngAfterViewInit (): void {
+		// sets up the building blocks
+		super.ngAfterViewInit();
 
-    // Load the logo
-    const model = this.loadersService.loadGLTF( {
-      path: '/assets/models/aLogo.glb',
-      // callback when the model is loaded
-      onLoadCB: this.onLoad.bind( this ),
-    } );
+		// Load the logo
+		const model = this.loadersService.loadGLTF( {
+			path: '/assets/models/aLogo.glb',
+			// callback when the model is loaded
+			onLoadCB: this.onLoad.bind( this ),
+		} );
 
-    // create additional light for the loading scene
-    this.createLight();
+		// create additional light for the loading scene
+		this.createLight();
 
-};
+	};
 
-createLight () {/* view tab */}
+	createLight () {
+		/* view tab */
+	}
 
-// Place and animate the logo when loaded
-onLoad ( model: Object3D ) {/* view tab */}
+	// Place and animate the logo when loaded
+	onLoad ( model: Object3D ) {
+		/* view tab */
+	}
 
-animate () {/* view tab */}
+	animate () {
+		/* view tab */
+	}
 }
-
 ````
     </TabItem>
     <TabItem label="createLight()">
@@ -1445,53 +1450,53 @@ We skip a couple of methods like `placeFrame()`, `focusFrame()`, and `moveFrame(
 	standalone: true,
 	template: `
 		<ngt-group
-		    name="Frames Group" [position]="[0, 1.6, 0]"
+			name="Frames Group" [position]="[0, 1.6, 0]"
 
-    	    (afterAttach)="onFramesGroupAttached($any($event).node)"
-        >
-    		@for (artwork of artworks(); track artwork.id) {
-    			<app-frame
-    				[artwork]="artwork"
-    				[geometry]="geometry"
+			(afterAttach)="onFramesGroupAttached($any($event).node)"
+		>
+			@for (artwork of artworks(); track artwork.id) {
+				<app-frame
+					[artwork]="artwork"
+					[geometry]="geometry"
 
-    				(frameAttached)="onFrameAttached($event, $index)"
-    			/>
-    		}
-    	</ngt-group>
-    `,
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    schemas: [CUSTOM_ELEMENTS_SCHEMA],
-    imports: [NgtArgs, Frame],
+					(frameAttached)="onFrameAttached($event, $index)"
+				/>
+			}
+		</ngt-group>
+	`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+	imports: [NgtArgs, Frame],
 
 })
 export class Frames {
-artworks = input.required<Artwork[]>()
+	artworks = input.required<Artwork[]>()
 
-    protected geometry = new CylinderGeometry(1, 0.85, 0.1, 64, 5)
+	protected geometry = new CylinderGeometry(1, 0.85, 0.1, 64, 5)
 
-    private frames = signal<Group>(null!)
-
-
-    onFrameAttached(frame: Group, index: number) {
-    	frame.rotateY(Math.PI)
-    	const alpha = index * this.angle()
-    	const x = Math.sin(alpha) * 7 // 0 - 1
-    	const z = -Math.cos(alpha) * 7 // 0 - 0
-    	frame.position.set(x, 0, z)
-    	frame.rotation.y = alpha
-    	frame.userData['originalPosition'] = frame.position.clone()
-    	checkUpdate(frame)
-    }
+	private frames = signal<Group>(null!)
 
 
-    onFramesGroupAttached(frames: Group) {
-    	this.frames.set(frames)
-    	// NOTE: we want to run this after all frames are attached
-    	queueMicrotask(() => {
-    		const f = frames.children[0]
-    		this.focusFrame(f)
-    	})
-    }
+	onFrameAttached(frame: Group, index: number) {
+		frame.rotateY(Math.PI)
+		const alpha = index * this.angle()
+		const x = Math.sin(alpha) * 7 // 0 - 1
+		const z = -Math.cos(alpha) * 7 // 0 - 0
+		frame.position.set(x, 0, z)
+		frame.rotation.y = alpha
+		frame.userData['originalPosition'] = frame.position.clone()
+		checkUpdate(frame)
+	}
+
+
+	onFramesGroupAttached(frames: Group) {
+		this.frames.set(frames)
+		// NOTE: we want to run this after all frames are attached
+		queueMicrotask(() => {
+			const f = frames.children[0]
+			this.focusFrame(f)
+		})
+	}
 
 ````
     </TabItem>
