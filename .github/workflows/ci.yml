@@ -1,0 +1,24 @@
+# Reports only. Approved changes are pushed straight to main and Netlify deploys
+# them on its own, so a red run here blocks nothing. It tells us, after the push,
+# that main no longer installs, builds or passes its tests.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request: # the ship route uses no PRs today; harmless if one appears
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # no `version`: reads packageManager
+      - uses: actions/setup-node@v7 # after pnpm, so `cache: pnpm` finds it
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test

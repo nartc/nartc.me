@@ -10,6 +10,7 @@
 		"start": "astro dev",
 		"build": "astro check && astro build",
 		"preview": "astro preview",
+		"test": "node --test \"src/**/*.test.mjs\"",
 		"astro": "astro"
 	},
 	"devDependencies": {
