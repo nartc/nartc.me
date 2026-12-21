@@ -1005,7 +1005,7 @@ This part consists of 5 image frames based on the `artworks()` data.
 
 The Frames are created by the `createFrames()` method in the vanilla THREE.js version. The frames is a `Group` which contains all 5 individual image frames (1). Then, we iterate over the `artworks` array to create a frame for each artwork (2). We create the frame by calling `createFrame()` and then place the frame by calling `placeFrame()` (3). Finally, we add the frame to the `frames` group (4).
 
-```angular-ts {'1': 1} {'2': 8-12} {'3': 14} {'4': 17}
+```angular-ts {'1': 1} {'2': 8-12} {'3': 9} {'4': 14}
 frames: Group<Object3DEventMap> = new Group();
 
 createFrames ( artworks: Artwork[], cb?: Function ) {
@@ -1191,7 +1191,7 @@ createFrame ( artwork: Artwork ) {
 ````
     </TabItem>
     <TabItem label="Angular Three">
-```angular-ts {'Creating the Mesh': 6-7} {'Creating the BoxGeometry': 8-9} {'Creating the Material': 10-11} {'Load the texture using injectNgtsGLTFLoader': 35-42} {'Creating the SpotLight': 14-22}
+```angular-ts {'Creating the Mesh': 6-7} {'Creating the BoxGeometry': 8-9} {'Creating the Material': 10-11} {'Load the texture using injectNgtsTextureLoader': 35-42} {'Creating the SpotLight': 14-22}
 @Component({
 	template: `
 		<ngt-group #frameGroup>
@@ -1346,7 +1346,7 @@ createButton ( id: number, ops?: any ) {
     </TabItem>
     <TabItem label="Angular Three">
 Things look a little manageable here in the Angular Three version. First, we use `extend()` to make `Block` available as `ngt-mesh-block` and `Text` available as `ngt-mesh-text`. Then, everything just happens on the template, even the Event Listener part via a familiar Event Binding syntax `(click)`. Since `FrameButtons` is a component, it can have Input as well as Outputs so we attach the `next`, `previous`, and `playInfo` outputs to the `(click)` event on the buttons accordingly.
-```angular-ts {'Extending Angular Three element catalogue with extend() which makes ngt-mesh-block and ngt-mesh-text available': 2-3} {'Creating a Block with ngt-mesh-block': 9-10} {'Loop over the predefined buttons list': 11-12} {'Creating a Block for each button': 13-14} {'Adding the (click) event to button.onClick()': 18-19} {'Creating a Text inside the Block': 21-22} {'This is equivalent to this.addToRender(this.ui.update) but it wasn't shown in the Vanilla THREE.js code': 73-76}
+```angular-ts {'Extending Angular Three element catalogue with extend() which makes ngt-mesh-block and ngt-mesh-text available': 2-3} {'Creating a Block with ngt-mesh-block': 9-10} {'Loop over the predefined buttons list': 11-12} {'Creating a Block for each button': 13-14} {'Adding the (click) event to button.onClick()': 18-19} {'Creating a Text inside the Block': 21-22} {"This is equivalent to this.addToRender(this.ui.update) but it wasn't shown in the Vanilla THREE.js code": 73-76}
 import { Block, Text, update } from 'three-mesh-ui'
 
 extend({ MeshBlock: Block, MeshText: Text })
