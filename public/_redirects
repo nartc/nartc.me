@@ -1,0 +1,3 @@
+# Tag URLs from before clean slugs. Netlify matches with or without the trailing slash.
+/tag/angular%20three  /tag/angular-three/  301
+/tag/three.js         /tag/threejs/        301
