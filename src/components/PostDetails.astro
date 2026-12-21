@@ -1,5 +1,6 @@
 ---
 import { postDate } from "../utils/post-date";
+import { tagHref } from "../utils/tags.mjs";
 
 interface Props {
 	date: Date;
@@ -12,7 +13,7 @@ const { date, tags } = Astro.props;
 	<span>Published on</span>
 	<time datetime={date.toISOString()}>{postDate(date, "long")}</time>
 </p>
-{tags.map((tag) => <a href={"/tag/" + tag.toLowerCase()}>{tag}</a>)}
+{tags.map((tag) => <a href={tagHref(tag)}>{tag}</a>)}
 
 <style>
 	p {

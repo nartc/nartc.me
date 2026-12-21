@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { postDate } from "../utils/post-date";
+import { tagHref } from "../utils/tags.mjs";
 
 interface Props {
 	blog: CollectionEntry<"blogs">;
@@ -27,7 +28,7 @@ const {
 	</a>
 	{
 		tag && (
-			<a class="tag" href={"/tag/" + tag.toLowerCase()}>
+			<a class="tag" href={tagHref(tag)}>
 				{tag}
 			</a>
 		)
