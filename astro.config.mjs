@@ -17,6 +17,8 @@ export default defineConfig({
 	integrations: [
 		starlight({ title: "Nartc - Personal Blog" }),
 		expressiveCode({
+			// Snippets indent with tabs (.prettierrc useTabs); show each tab 4 wide, not the default 2.
+			tabWidth: 4,
 			themes: ["github-dark", "github-light"],
 			plugins: [pluginLineNumbers()],
 			styleOverrides: {
