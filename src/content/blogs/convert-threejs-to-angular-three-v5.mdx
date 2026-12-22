@@ -1,5 +1,5 @@
 ---
-title: Convert a vanilla THREE.js Angular app to Angular Three v5
+title: Convert yet another vanilla THREE.js Angular app to Angular Three
 description: Convert Tectra Showroom, an Angular 22 storefront with a hand-written THREE.js stage, to Angular Three v5, one step at a time
 publishedAt: 2026-12-22
 tags: ["Angular", "Angular Three", "Three.js"]
@@ -15,19 +15,13 @@ import productRoom from "../../assets/convert-angular-three-v5/product-room.png"
 import productSize from "../../assets/convert-angular-three-v5/product-size.png";
 import ambientOcclusion from "../../assets/convert-angular-three-v5/ambient-occlusion.png";
 
-{/* TODO(chau): title. Working title from the plan; "Convert a vanilla THREE.js Angular app to Angular Three v5". */}
-
 Back in 2024, I wrote about [converting a vanilla THREE.js Angular application to Angular Three](/blog/convert-threejs-to-angular-three). That post used the Angular Three 2.0 beta. A lot has changed since then: signals all the way down, resources for loading, a renderer you provide per route, and `ngts-html` for DOM on top of the scene.
 
-So I went looking for a fresh vanilla THREE.js Angular app to convert. I found [Tectra Showroom](https://github.com/kulakovskyi/tectra-showroom) by [@kulakovskyi](https://github.com/kulakovskyi): a 3D storefront on Angular 22 and THREE.js r187, MIT licensed. Its products stand on a podium in a photo studio. Take the lounge chair: you can turn it, recolour it, open hotspots on it, move it into a furnished room and measure it. I picked it because the product page, the home page and the links page all share one hand-written stage.
-
-{/* TODO(chau): a line of your own on why this one (or how you found it). */}
+So I went looking for a fresh vanilla THREE.js Angular app to convert. I found [Tectra Showroom](https://github.com/kulakovskyi/tectra-showroom) by [@kulakovskyi](https://github.com/kulakovskyi): a 3D storefront on Angular 22 and THREE.js r187, MIT licensed. Its products stand on a podium in a photo studio. Take the lounge chair: you can turn it, recolour it, open hotspots on it, move it into a furnished room and measure it. The product looks cool, and the machinery behind its scene graph is interesting enough that I wanted to see whether Angular Three can handle it.
 
 <BlogImage src={homeHero} alt="Tectra Showroom's home page, now rendered with Angular Three" />
 
-In this blog post, I'll walk through the conversion step by step. Each step is a commit (and a tag) in [nartc/tectra-showroom-angular-three](https://github.com/nartc/tectra-showroom-angular-three), so you can check out any step and run it. I'll focus on the THREE.js part. The store, the cart, the checkout and the room planner stay as they are.
-
-To follow along, check out a tag, run `npm ci` and `npm start`, and open `/p/lounge-chair`. The tags in between are work in progress: the old stage keeps running, hidden, until step 5, and the Room and Size buttons only work again at step 7.
+In this blog post, I'll walk through the conversion step by step. Each step is a commit (and a tag) in [nartc/tectra-showroom-angular-three](https://github.com/nartc/tectra-showroom-angular-three), so you can check out any step and run it.
 
 ## The stage
 
@@ -123,22 +117,11 @@ Here's where we're going. The original is on the left, the finished conversion o
 
 ## Angular Three on the routes that need it
 
-First, install Angular Three, Soba and their peers:
+First, install Angular Three, Soba and the peers this app uses. Soba marks its peers as optional, so name them:
 
-{/* src: step-01:package.json */}
-
-```jsonc
-"angular-three": "5.1.0",
-"angular-three-soba": "5.1.0",
-// ...
-"ngxtension": "7.3.1",
-// ...
-"three": "^0.187.0",
-// ...
-"three-stdlib": "2.36.1",
+```shell
+pnpm add angular-three angular-three-soba ngxtension three-stdlib camera-controls maath @monogrid/gainmap-js @pmndrs/vanilla hls.js meshline stats-gl three-custom-shader-material three-mesh-bvh troika-three-text
 ```
-
-One thing about this repo: its `.npmrc` sets `legacy-peer-deps`, so npm installs no peer dependencies on its own. Soba's entry points import theirs statically (`camera-controls`, `maath`, `@monogrid/gainmap-js` and a few more), so I installed every Soba peer at an exact version. The full list is in `package.json` at `step-01`.
 
 Angular Three needs its custom renderer. In v5, that's `provideNgtRenderer()`, and you can provide it on a route instead of in `app.config.ts`:
 
@@ -236,6 +219,8 @@ podium.castShadow = true;
 </Tabs>
 
 It reads the same, top to bottom. The difference is what you no longer write: `setBackdrop()` becomes two input bindings (`[uniforms.uTop.value]`), and the HDRI loading with its `PMREMGenerator` dance becomes one `ngts-environment`.
+
+Why not `[uniforms]="uniforms()"` with a `computed()` for the colours? I tried it. three.js reads the uniforms object when it compiles the material, so a new object later changes nothing: swap to a product with another backdrop and the sky keeps the first colour. Binding the values inside the one object works.
 
 The component registers the THREE.js classes its template uses:
 
@@ -729,7 +714,13 @@ Without `pathMatch: 'full'`, the empty-path home route matches as a prefix of ev
 
 ## Bonus: ambient occlusion
 
-The conversion matches the original. Now that the stage is components, an effect is one more component in the scene. So let's ground the chair on the podium with ambient occlusion. That's `angular-three-postprocessing@5.1.0`, plus its peers `postprocessing@6.39.6` and `n8ao@1.10.3`. N8AO has its own entry point, `angular-three-postprocessing/n8ao`:
+The conversion matches the original. Now that the stage is components, an effect is one more component in the scene. So let's ground the chair on the podium with ambient occlusion. That's one more install:
+
+```shell
+pnpm add angular-three-postprocessing postprocessing n8ao
+```
+
+N8AO has its own entry point, `angular-three-postprocessing/n8ao`:
 
 {/* src: step-10:libs/showroom-pages/shared/stage/src/lib/modules/stage-effects/stage-effects.component.html */}
 
