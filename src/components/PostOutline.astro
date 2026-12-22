@@ -61,7 +61,11 @@ const { groups } = Astro.props;
 	// ClientRouter swaps, so listeners live while any of them is connected.
 	const outlines = new Set<PostOutline>();
 	// The link just picked: honoured at the end of the page until the next scroll.
-	let pin: { id: string; y: number | null } | null = null;
+	// `key` is the history entry the click made, filled in when the pin is armed.
+	let pin: { id: string; y: number | null; key: string | null } | null = null;
+	// Picks that no scroll has cleared yet, by entry URL, so Back can bring
+	// one back, even after another page was swapped in. Lost on reload.
+	const remembered = new Map<string, string>();
 	let shown: string | null | undefined;
 	let frame = 0;
 	let revealPending = false;
@@ -76,15 +80,17 @@ const { groups } = Astro.props;
 		if (!frame) frame = requestAnimationFrame(update);
 	}
 
+	/** Bring back the pick this history entry made, if no scroll cleared it. */
+	function restorePin() {
+		const id = remembered.get(location.href);
+		pin = id ? { id, y: null, key: location.href } : null;
+	}
+
 	// A real Back or Forward carries state; the router's own popstate after a
-	// hash click doesn't. Pin the entry's heading so its mark comes back.
+	// hash click doesn't.
 	function onPopState(event: PopStateEvent) {
 		if (event.state === null) return;
-		let id: string | null = null;
-		try {
-			id = decodeURIComponent(location.hash.slice(1)) || null;
-		} catch {}
-		pin = id ? { id, y: null } : null;
+		restorePin();
 		schedule();
 	}
 
@@ -95,8 +101,17 @@ const { groups } = Astro.props;
 		const root = document.documentElement;
 		// The click already scrolled to the heading, so the first frame arms the pin.
 		if (pin) {
-			if (pin.y === null) pin.y = root.scrollTop;
-			else if (Math.abs(root.scrollTop - pin.y) > 1) pin = null;
+			if (pin.y === null) {
+				pin.y = root.scrollTop;
+				// The router pushed the click's entry inside the click.
+				if (pin.key === null) {
+					pin.key = location.href;
+					remembered.set(pin.key, pin.id);
+				}
+			} else if (Math.abs(root.scrollTop - pin.y) > 1) {
+				remembered.delete(pin.key!);
+				pin = null;
+			}
 		}
 		const headings = first.headings();
 		const margin = headings.length
@@ -136,6 +151,8 @@ const { groups } = Astro.props;
 				addEventListener("resize", schedule);
 				addEventListener("pageshow", schedule);
 				addEventListener("popstate", onPopState);
+				// Back from another page swaps this one in after its popstate.
+				restorePin();
 			}
 			// A swap replaces the body, so observe the current one every time.
 			resized.observe(document.body);
@@ -162,7 +179,7 @@ const { groups } = Astro.props;
 			revealPending = false;
 		},
 		pin(id: string) {
-			pin = { id, y: null };
+			pin = { id, y: null, key: null };
 			schedule();
 		},
 	};
@@ -170,6 +187,22 @@ const { groups } = Astro.props;
 	// Without JS the checkbox always works. Only hide it if no visible label clips.
 	class PostOutline extends HTMLElement {
 		private observer = new ResizeObserver(() => this.measure());
+		// A reveal held back while keyboard focus is in the rail, and whether
+		// it was to scroll to the top. null when none is waiting.
+		private held: boolean | null = null;
+		private box: HTMLElement | null = null;
+		// When keyboard focus leaves the rail box, do the reveal it held back.
+		private onFocusOut = (event: FocusEvent) => {
+			const next = event.relatedTarget;
+			if (
+				this.held === null ||
+				(next instanceof Node && this.box!.contains(next))
+			)
+				return;
+			const toTop = this.held;
+			this.held = null;
+			requestAnimationFrame(() => this.reveal(toTop));
+		};
 		private measure = () => {
 			const input = this.querySelector("input")!;
 			if (
@@ -212,8 +245,18 @@ const { groups } = Astro.props;
 
 		/** In the rail, scroll its own box (never the page) to show the mark. */
 		reveal(toTop: boolean) {
-			const box = this.closest<HTMLElement>(".reader-rail-scroll");
+			const box = this.box;
 			if (!box || box.scrollHeight <= box.clientHeight) return;
+			// Don't scroll a keyboard user's focus out of view. Catch up later.
+			const focused = document.activeElement;
+			if (
+				focused &&
+				box.contains(focused) &&
+				focused.matches(":focus-visible")
+			) {
+				this.held = toTop || !!this.held;
+				return;
+			}
 			const link = this.querySelector('a[aria-current="location"]');
 			if (!link) {
 				if (toTop) box.scrollTop = 0;
@@ -296,6 +339,8 @@ const { groups } = Astro.props;
 
 		connectedCallback() {
 			this.addEventListener("click", this.onClick);
+			this.box = this.closest<HTMLElement>(".reader-rail-scroll");
+			this.box?.addEventListener("focusout", this.onFocusOut);
 			// Hiding the control resizes its container. Observe only the text.
 			for (const label of this.querySelectorAll("a span"))
 				this.observer.observe(label);
@@ -308,6 +353,9 @@ const { groups } = Astro.props;
 		}
 		disconnectedCallback() {
 			this.removeEventListener("click", this.onClick);
+			this.box?.removeEventListener("focusout", this.onFocusOut);
+			this.box = null;
+			this.held = null;
 			this.observer.disconnect();
 			this.closest("details")?.removeEventListener(
 				"toggle",
