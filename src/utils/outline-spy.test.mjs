@@ -106,6 +106,18 @@ const cases = [
 		null,
 	],
 	[
+		"a page that scrolls 1px, at the top: nothing marked",
+		headings(100, 300),
+		view({ scrollTop: 0, maxScroll: 1 }),
+		null,
+	],
+	[
+		"a page that scrolls 2px, at the top, is not at the end",
+		headings(100, 300),
+		view({ scrollTop: 0, maxScroll: 2 }),
+		null,
+	],
+	[
 		"a page that cannot scroll, the pin on screen",
 		headings(100, 300),
 		view({ scrollTop: 0, maxScroll: 0, pinId: "h1" }),

@@ -367,6 +367,12 @@ const { groups } = Astro.props;
 	a[aria-current="location"] {
 		color: var(--accent);
 	}
+	/* Forced colours replace the accent, so mark it another way. Paint only. */
+	@media (forced-colors: active) {
+		a[aria-current="location"] {
+			text-decoration: underline;
+		}
+	}
 	a:is(:focus-visible, :active),
 	label:has(:focus-visible) {
 		color: var(--accent);

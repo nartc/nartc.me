@@ -35,7 +35,8 @@ export function currentSection(headings, view) {
 	const onScreen = (/** @type {number} */ index) =>
 		headings[index].top >= 0 && headings[index].top < view.height;
 
-	if (view.maxScroll <= 0) {
+	// Within the end tolerance of the top, the page can't really scroll.
+	if (view.maxScroll <= 1) {
 		return pinned >= 0 && (pinned <= passed || onScreen(pinned))
 			? headings[pinned].id
 			: passedId;
