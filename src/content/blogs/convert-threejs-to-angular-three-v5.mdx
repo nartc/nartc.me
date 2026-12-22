@@ -1,0 +1,789 @@
+---
+title: Convert a vanilla THREE.js Angular app to Angular Three v5
+description: Convert Tectra Showroom, an Angular 22 storefront with a hand-written THREE.js stage, to Angular Three v5, one step at a time
+publishedAt: 2026-12-22
+tags: ["Angular", "Angular Three", "Three.js"]
+draft: true
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import BlogImage from "../../components/BlogImage.astro";
+import homeHero from "../../assets/convert-angular-three-v5/home-hero.png";
+import productStudio from "../../assets/convert-angular-three-v5/product-studio.png";
+import productHotspot from "../../assets/convert-angular-three-v5/product-hotspot.png";
+import productRoom from "../../assets/convert-angular-three-v5/product-room.png";
+import productSize from "../../assets/convert-angular-three-v5/product-size.png";
+import ambientOcclusion from "../../assets/convert-angular-three-v5/ambient-occlusion.png";
+
+{/* TODO(chau): title. Working title from the plan; "Convert a vanilla THREE.js Angular app to Angular Three v5". */}
+
+Back in 2024, I wrote about [converting a vanilla THREE.js Angular application to Angular Three](/blog/convert-threejs-to-angular-three). That post used the Angular Three 2.0 beta. A lot has changed since then: signals all the way down, resources for loading, a renderer you provide per route, and `ngts-html` for DOM on top of the scene.
+
+So I went looking for a fresh vanilla THREE.js Angular app to convert. I found [Tectra Showroom](https://github.com/kulakovskyi/tectra-showroom) by [@kulakovskyi](https://github.com/kulakovskyi): a 3D storefront on Angular 22 and THREE.js r187, MIT licensed. Its products stand on a podium in a photo studio. Take the lounge chair: you can turn it, recolour it, open hotspots on it, move it into a furnished room and measure it. I picked it because the product page, the home page and the links page all share one hand-written stage.
+
+{/* TODO(chau): a line of your own on why this one (or how you found it). */}
+
+<BlogImage src={homeHero} alt="Tectra Showroom's home page, now rendered with Angular Three" />
+
+In this blog post, I'll walk through the conversion step by step. Each step is a commit (and a tag) in [nartc/tectra-showroom-angular-three](https://github.com/nartc/tectra-showroom-angular-three), so you can check out any step and run it. I'll focus on the THREE.js part. The store, the cart, the checkout and the room planner stay as they are.
+
+To follow along, check out a tag, run `npm ci` and `npm start`, and open `/p/lounge-chair`. The tags in between are work in progress: the old stage keeps running, hidden, until step 5, and the Room and Size buttons only work again at step 7.
+
+## The stage
+
+All of the 3D on the product, home and links pages goes through one class: `ShowroomStage`. It's 675 lines. It creates the renderer, the scene, the camera, the controls, the studio, the room, the hotspot math, the size lines, and it also paints the product pictures for the shop and the cart. (The room planner has its own renderer. I'm leaving it alone.)
+
+{/* src: a98e058:libs/showroom-engine/stage/src/lib/classes/showroom-stage.class.ts */}
+
+```ts
+export class ShowroomStage {
+	readonly canvas: HTMLCanvasElement;
+	private readonly options: StageOptions;
+	private readonly renderer: THREE.WebGLRenderer;
+	private readonly scene = new THREE.Scene();
+	private readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.05, 200);
+	private readonly controls: OrbitControls;
+	// ...
+	private current: StagedProduct | null = null;
+	private leaving: StagedProduct | null = null;
+	private swapTime = 1;
+	// ...
+	private mode: StageMode = 'studio';
+	private realSize = 1;
+	private measureZoom = 1;
+	// ...
+}
+```
+
+There is exactly one of it for the whole site. A `StageService` creates it lazily and moves its `<canvas>` between pages: the home hero, the product page, the links page.
+
+{/* src: a98e058:libs/showroom-pages/shared/store/src/lib/services/stage.service.ts */}
+
+```ts
+/** The one 3D stage of the site. It moves between pages (the home hero, the product page) and paints the catalog pictures. */
+@Injectable()
+export class StageService {
+	// ...
+	async attach(
+		host: HTMLElement,
+		interactive: boolean,
+		zoom = interactive,
+		framing: Partial<StageFraming> = {},
+	): Promise<ShowroomStage | null> {
+		const stage = await this.boot();
+		if (!stage) return null;
+		stage.attach(host);
+		stage.setInteractive(interactive, zoom, true);
+		stage.setFraming({ x: 0, y: 0, distance: 1, ...framing });
+		return stage;
+	}
+	// ...
+}
+```
+
+This is completely fine. One WebGL context for those pages, three.js loaded with a dynamic `import()` after the page is up, and every page talks to the stage through a handful of methods. It works, and it works well.
+
+The problem is what the pages have to do to use it. Here is the product page:
+
+{/* src: a98e058:libs/showroom-pages/features/product/src/lib/modules/product-stage/product-stage.component.ts */}
+
+```angular-ts 'requestAnimationFrame(follow)' 'hotspotPoints()'
+afterNextRender(() => {
+	const view = this.document.defaultView;
+	const host = this.host().nativeElement;
+	this.touch.set(view?.matchMedia('(pointer: coarse)').matches ?? false);
+	void this.stageService.attach(host, this.interactive());
+	let frame = 0;
+	const follow = () => {
+		frame = view?.requestAnimationFrame(follow) ?? 0;
+		const next = this.stageService.hotspotPoints();
+		// ...
+	};
+	follow();
+	destroyRef.onDestroy(() => {
+		view?.cancelAnimationFrame(frame);
+		this.stageService.setDimensions(null);
+		this.stageService.detach(host);
+	});
+});
+```
+
+The page runs its own `requestAnimationFrame` loop to ask the stage where the hotspot dots are on screen, every frame, and updates signals whenever a dot moves, so the template can place `<button>`s over the canvas. Same thing for the size labels. Attaching, detaching, resetting the framing on the way out: all by hand.
+
+What does the product page actually want? "Show this product, in this look, with these hotspots." That's it. With that in mind, the plan is:
+
+- Each page renders its own `<ngt-canvas>`.
+- The stage becomes a handful of components: studio, product, camera, hotspots, room, size.
+- The pages pass inputs. No more attach, detach or polling.
+- Whatever is left of `ShowroomStage` only paints thumbnails.
+
+Here's where we're going. The original is on the left, the finished conversion on the right:
+
+<BlogImage src={productStudio} alt="The product page: the original on the left, the finished Angular Three conversion on the right" />
+
+## Angular Three on the routes that need it
+
+First, install Angular Three, Soba and their peers:
+
+{/* src: step-01:package.json */}
+
+```jsonc
+"angular-three": "5.1.0",
+"angular-three-soba": "5.1.0",
+// ...
+"ngxtension": "7.3.1",
+// ...
+"three": "^0.187.0",
+// ...
+"three-stdlib": "2.36.1",
+```
+
+One thing about this repo: its `.npmrc` sets `legacy-peer-deps`, so npm installs no peer dependencies on its own. Soba's entry points import theirs statically (`camera-controls`, `maath`, `@monogrid/gainmap-js` and a few more), so I installed every Soba peer at an exact version. The full list is in `package.json` at `step-01`.
+
+Angular Three needs its custom renderer. In v5, that's `provideNgtRenderer()`, and you can provide it on a route instead of in `app.config.ts`:
+
+{/* src: step-01:libs/showroom-pages/shared/stage/src/lib/data/stage.data.ts */}
+
+```ts
+import { provideNgtRenderer } from 'angular-three/dom';
+
+/** Angular Three's renderer, provided on the routes that render a canvas so three.js stays out of the initial bundle. */
+export const STAGE_PROVIDERS = provideNgtRenderer();
+```
+
+{/* src: step-01:libs/showroom-pages/features/product/src/lib/product.routes.ts */}
+
+```ts "providers: [STAGE_PROVIDERS]"
+import { Routes } from '@angular/router';
+import { STAGE_PROVIDERS } from '@showroom-pages/shared/stage';
+import { ProductPageComponent } from './modules/product-page/product-page.component';
+
+export const PRODUCT_ROUTES: Routes = [{ path: '', component: ProductPageComponent, providers: [STAGE_PROVIDERS] }];
+```
+
+The home and links routes get the same line. Only these three routes provide the renderer. (The shop still ends up downloading Angular Three until step 9. More on that later.)
+
+One trade-off to call out right away: the original loaded three.js _after_ first paint with a dynamic `import()`. Now three.js and Angular Three come with the route chunk of the 3D pages. The initial bundle barely moves (452 kB before, 459 kB after, raw), but the product page now waits for three.js before it renders. For a page whose whole point is the 3D product, I think that's fine.
+
+## The studio
+
+The studio is a gradient sky, a floor that only shows shadows, a podium, a key light and an HDRI. In `ShowroomStage`, that's this part of the constructor:
+
+<Tabs>
+	<TabItem label="ShowroomStage (before)">
+
+{/* src: a98e058:libs/showroom-engine/stage/src/lib/classes/showroom-stage.class.ts */}
+
+```ts
+this.backdrop = new THREE.ShaderMaterial({
+	vertexShader: BACKDROP_VERTEX,
+	fragmentShader: BACKDROP_FRAGMENT,
+	uniforms: {
+		uTop: { value: new THREE.Color(this.options.backdrop[0]) },
+		uBottom: { value: new THREE.Color(this.options.backdrop[1]) },
+	},
+	side: THREE.BackSide,
+	depthWrite: false,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), this.backdrop);
+sky.renderOrder = -1;
+this.sky = sky;
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.16 }));
+floor.receiveShadow = true;
+
+this.podium = new THREE.MeshPhysicalMaterial({ color: this.options.podium, roughness: 0.62, clearcoat: 0.25, clearcoatRoughness: 0.5 });
+// ...
+const podium = new THREE.Mesh(new THREE.LatheGeometry(profile, 96), this.podium);
+this.podiumMesh = podium;
+podium.receiveShadow = true;
+podium.castShadow = true;
+```
+
+	</TabItem>
+	<TabItem label="stage-studio.component.html (after)">
+
+{/* src: step-02:libs/showroom-pages/shared/stage/src/lib/modules/stage-studio/stage-studio.component.html */}
+
+```angular-html
+<ngt-mesh [renderOrder]="-1">
+	<ngt-sphere-geometry *args="[60, 48, 24]" />
+	<ngt-shader-material
+		[vertexShader]="vertexShader"
+		[fragmentShader]="fragmentShader"
+		[uniforms]="uniforms"
+		[uniforms.uTop.value]="backdrop()[0]"
+		[uniforms.uBottom.value]="backdrop()[1]"
+		[side]="BackSide"
+		[depthWrite]="false"
+	/>
+</ngt-mesh>
+
+<ngt-mesh receiveShadow [rotation]="[-Math.PI / 2, 0, 0]">
+	<ngt-circle-geometry *args="[30, 64]" />
+	<ngt-shadow-material [opacity]="0.16" />
+</ngt-mesh>
+
+<ngt-mesh receiveShadow castShadow>
+	<ngt-lathe-geometry *args="[profile, 96]" />
+	<ngt-mesh-physical-material [color]="podium()" [roughness]="0.62" [clearcoat]="0.25" [clearcoatRoughness]="0.5" />
+</ngt-mesh>
+<!-- ... -->
+<ngts-environment [options]="{ files: environment, environmentIntensity: 0.9 }" />
+```
+
+	</TabItem>
+</Tabs>
+
+It reads the same, top to bottom. The difference is what you no longer write: `setBackdrop()` becomes two input bindings (`[uniforms.uTop.value]`), and the HDRI loading with its `PMREMGenerator` dance becomes one `ngts-environment`.
+
+The component registers the THREE.js classes its template uses:
+
+{/* src: step-02:libs/showroom-pages/shared/stage/src/lib/modules/stage-studio/stage-studio.component.ts */}
+
+```angular-ts "extend(" "CUSTOM_ELEMENTS_SCHEMA"
+extend({ Mesh, SphereGeometry, ShaderMaterial, CircleGeometry, ShadowMaterial, LatheGeometry, MeshPhysicalMaterial, DirectionalLight });
+
+/** The photo studio around the product: a gradient sky, a floor that only shows shadows, the podium, the key light and the studio HDRI. */
+@Component({
+	selector: 'shw-stage-studio',
+	imports: [NgtArgs, NgtsEnvironment],
+	templateUrl: './stage-studio.component.html',
+	styleUrl: './stage-studio.component.scss',
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+```
+
+`extend()` tells Angular Three's renderer which classes `ngt-mesh`, `ngt-sphere-geometry` and the rest stand for. Only what you register ends up in the bundle. `CUSTOM_ELEMENTS_SCHEMA` lets Angular accept those elements, and `NgtArgs` is the `*args` directive for constructor arguments.
+
+The page renders the canvas itself, with `NgtCanvas` from `angular-three/dom` in its imports:
+
+{/* src: step-02:libs/showroom-pages/features/product/src/lib/modules/product-stage/product-stage.component.html */}
+
+```angular-html
+<ngt-canvas class="stage__host" shadows="variance" [gl]="gl" [dpr]="dpr" [camera]="camera" (pointerdown)="touched()">
+	<shw-stage-studio *canvasContent [backdrop]="backdrop()" [podium]="podium()" />
+</ngt-canvas>
+```
+
+`gl`, `dpr` and `camera` are shared constants (`STAGE_GL`, `STAGE_DPR`, `STAGE_CAMERA`) with the same renderer settings as the original: neutral tone mapping, a pixel ratio between 1 and 2, `shadows="variance"` for the original's `VSMShadowMap`.
+
+At first, I wanted a `shw-stage-canvas` wrapper around `<ngt-canvas>` so the pages wouldn't repeat these three bindings. That doesn't work when the scene comes from outside the wrapper: `*canvasContent` needs the canvas's own injector, and a wrapper can only get there by forwarding the template with that injector. So the pages render `<ngt-canvas>` directly, the way the Angular Three examples do.
+
+{/* TODO(chau): should Angular Three support a wrapper around ngt-canvas (content projected with the canvas injector)? Or keep this as "don't"? */}
+
+## Loading the product
+
+Next, the model. `ShowroomStage` kept a `Map<string, Promise<GLTF>>` cache in front of a `GLTFLoader`. Angular Three Soba has `gltfResource`, which is a `resource()` keyed by the URL signal, cached by URL:
+
+{/* src: step-03:libs/showroom-pages/shared/stage/src/lib/modules/stage-scene/stage-scene.component.ts */}
+
+```angular-ts "gltfResource(this.model"
+export class StageSceneComponent {
+	readonly model = input.required<string>();
+	readonly look = input<ProductLook>({});
+	readonly backdrop = input<[string, string]>(DEFAULT_STAGE.backdrop);
+	readonly podium = input<string>(DEFAULT_STAGE.podium);
+	readonly shown = output();
+	protected readonly podiumHeight = PODIUM_HEIGHT;
+	private readonly gltf = gltfResource(this.model, { useDraco: false });
+	protected readonly staged = computed(() => {
+		const gltf = this.gltf.hasValue() ? this.gltf.value() : undefined;
+		return gltf ? stageModel(gltf.scene) : null;
+	});
+	// ...
+}
+```
+
+`stageModel()` is the original's own code, moved out of the class into a function: it clones the scene and swaps in the recolouring materials. I kept every piece of THREE.js logic that has nothing to do with the scene graph as plain functions in the engine library. Angular Three doesn't need to own your math.
+
+{/* src: step-03:libs/showroom-pages/shared/stage/src/lib/modules/stage-scene/stage-scene.component.html */}
+
+```angular-html
+<shw-stage-studio [backdrop]="backdrop()" [podium]="podium()" />
+
+<ngt-group [position.y]="podiumHeight">
+	@if (staged(); as staged) {
+		<ngt-primitive *args="[staged.root]" />
+	}
+</ngt-group>
+```
+
+`ngt-primitive` puts an existing `Object3D` in the scene. Note that Angular Three doesn't dispose a primitive for you: it isn't Angular Three's object. We'll come back to that when products swap.
+
+## The camera and the controls
+
+The original creates `OrbitControls` in the constructor and calls `controls.update(dt)` in its own loop. With Soba, it's `ngts-orbit-controls`:
+
+{/* src: step-04:libs/showroom-pages/shared/stage/src/lib/modules/stage-camera/stage-camera.component.ts */}
+
+```angular-ts 'enableRotate: this.interactive()' 'AUTO_ROTATE_SPEED * dt * 60'
+export class StageCameraComponent {
+	readonly frame = input<Sphere | null>(null);
+	readonly interactive = input(true);
+	protected readonly options = computed(() => ({ ...STAGE_CONTROLS, enableRotate: this.interactive(), enableZoom: this.interactive() }));
+	private readonly orbit = viewChild(NgtsOrbitControls);
+	private readonly controls = computed(() => this.orbit()?.controls());
+	// ...
+	constructor() {
+		effect(() => {
+			const controls = this.controls();
+			if (controls) controls.autoRotate = true;
+		});
+
+		effect(() => {
+			const [controls, frame] = [this.controls(), this.frame()];
+			if (!controls || !frame) return;
+			const { distance, min, max } = frameDistance(frame.radius);
+			controls.target.copy(frame.center);
+			controls.minDistance = min;
+			controls.maxDistance = max;
+			const from = controls.object.position.clone();
+			const direction = from.clone().sub(frame.center).normalize();
+			this.move = { from, to: frame.center.clone().addScaledVector(direction, distance), time: 0 };
+		});
+
+		beforeRender(
+			({ delta, camera }) => {
+				const controls = this.controls();
+				if (!controls) return;
+				const dt = Math.min(MAX_FRAME_DELTA, delta);
+				if (this.move) {
+					const t = (this.move.time = Math.min(1, this.move.time + dt / FOCUS_SECONDS));
+					const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+					camera.position.lerpVectors(this.move.from, this.move.to, ease);
+					if (t >= 1) this.move = null;
+				}
+				if (!controls.autoRotate && !this.move) {
+					this.idle += dt;
+					if (this.idle > IDLE_RESUME_SECONDS) controls.autoRotate = true;
+				}
+				controls.autoRotateSpeed = AUTO_ROTATE_SPEED * dt * 60;
+			},
+			{ priority: -2 },
+		);
+	}
+	// ...
+}
+```
+
+The template is one line: `<ngts-orbit-controls [options]="options()" (started)="interrupt()" />`. The first `effect()` turns auto-rotate on once the controls exist. The second one runs whenever the framed sphere changes: it sets the target and the distance limits and starts an eased move. `frameDistance()` is the original's math, moved into a function.
+
+`beforeRender` replaces the original's `tick()`: it runs every frame, with the frame's `delta`, and cleans itself up with the component. It plays out the eased move, and `priority: -2` makes it run before Soba's controls update, which run at `-1`.
+
+This is where it gets awkward. There are three small things that bit me here, and they all come from the fact that Soba uses `three-stdlib`'s `OrbitControls`, not the one in `three/addons`.
+
+**Auto-rotate speed.** three r187's `OrbitControls` turns by `autoRotateSpeed` scaled by the frame's delta. `three-stdlib`'s ignores the delta and turns by a fixed amount per `update()` call. So on a 120 Hz screen, the chair would spin twice as fast. That's what `AUTO_ROTATE_SPEED * dt * 60` is for: it gives back the original's speed at any frame rate.
+
+**`enabled` vs `enableRotate`.** The original sets `controls.enabled = interactive`. When the stage isn't interactive, the chair still turns by itself, because the original keeps calling `update()` every frame. Soba's controls skip `update()` entirely when `enabled` is `false`, which stops auto-rotate _and_ damping. So `interactive` maps to `enableRotate` and `enableZoom` instead.
+
+**The wheel.** `three-stdlib` zooms by a fixed factor per wheel event (0.95 at the default speed), while three r187 scales by how far the wheel moved. A mouse notch feels the same. A trackpad zooms faster on the converted app.
+
+{/* TODO(chau): the three-stdlib differences (auto-rotate per update, wheel step), and Soba skipping update() when disabled. Fix upstream, or keep as notes? */}
+
+## Swapping products, the heart of it
+
+This is the part I like the most. In the original, swapping products is a state machine inside `tick()`: `current`, `leaving`, `swapTime`, and a lot of `if`s. The new product grows in while the old one shrinks away, spinning.
+
+{/* src: a98e058:libs/showroom-engine/stage/src/lib/classes/showroom-stage.class.ts */}
+
+```ts
+private tick(dt: number): void {
+	if (this.swapTime < 1) {
+		this.swapTime = Math.min(1, this.swapTime + dt / SWAP_SECONDS);
+		if (this.leaving) {
+			const t = Math.min(1, this.swapTime / SWAP_OUT);
+			const ease = t * t * (2.7 * t - 1.7);
+			this.leaving.root.scale.setScalar(Math.max(0.001, 1 - ease));
+			this.leaving.root.position.y = -t * t * 0.25;
+			this.leaving.root.rotation.y += dt * 4 * t;
+			if (t >= 1) {
+				this.holder.remove(this.leaving.root);
+				this.leaving = null;
+			}
+		}
+		if (this.current) {
+			// ...
+		}
+	}
+	// ...
+}
+```
+
+What is a product on the stage? It's a model that arrives, recolours, and at some point leaves. That sounds like a component. So `shw-stage-product` owns one model, and the scene keeps a list of the models on stage:
+
+<Tabs>
+	<TabItem label="stage-scene.component.ts">
+
+{/* src: step-05:libs/showroom-pages/shared/stage/src/lib/modules/stage-scene/stage-scene.component.ts */}
+
+```angular-ts
+/** The models on the podium: the one on show last, after any still leaving. A newly loaded model takes the place of the one on show, which starts to leave. */
+protected readonly onStage = linkedSignal<{ scene: Object3D; url: string } | undefined, OnStage[]>({
+	source: () => {
+		const gltf = this.gltf.hasValue() ? this.gltf.value() : undefined;
+		return gltf ? { scene: gltf.scene, url: this.model() } : undefined;
+	},
+	computation: (loaded, previous) => {
+		const list = previous?.value ?? [];
+		const current = list.at(-1);
+		if (!loaded || loaded.url === current?.staged.url) return list;
+		const staged = stageModel(loaded.scene);
+		staged.url = loaded.url;
+		return [...(current ? [{ ...current, leaving: true }] : []), { staged, leaving: false, replacing: !!current }];
+	},
+});
+```
+
+	</TabItem>
+	<TabItem label="stage-scene.component.html">
+
+{/* src: step-05:libs/showroom-pages/shared/stage/src/lib/modules/stage-scene/stage-scene.component.html */}
+
+```angular-html
+<ngt-group [position.y]="podiumHeight">
+	@for (entry of onStage(); track entry.staged) {
+		<shw-stage-product
+			[staged]="entry.staged"
+			[look]="shownLook()"
+			[leaving]="entry.leaving"
+			[replacing]="entry.replacing"
+			(settled)="settled.set(true)"
+			(left)="remove(entry)"
+		/>
+	}
+</ngt-group>
+```
+
+	</TabItem>
+	<TabItem label="stage-product.component.ts">
+
+{/* src: step-05:libs/showroom-pages/shared/stage/src/lib/modules/stage-product/stage-product.component.ts */}
+
+```angular-ts "this.left.emit();" "unstageModel(this.staged())"
+constructor() {
+	effect(() => {
+		this.swap = this.leaving() || this.replacing() ? 0 : SWAP_IN_FROM;
+	});
+
+	effect(() => {
+		applyLook(this.staged(), this.look(), !this.painted);
+		this.painted = true;
+	});
+
+	beforeRender(({ delta }) => {
+		const dt = Math.min(MAX_FRAME_DELTA, delta);
+		const staged = this.staged();
+		if (this.leaving()) {
+			if (this.swap === 1) return;
+			this.swap = Math.min(1, this.swap + dt / SWAP_SECONDS);
+			if (!poseLeaving(staged.root, this.swap, dt)) return;
+			this.swap = 1;
+			this.left.emit();
+			return;
+		}
+		if (this.swap < 1) {
+			this.swap = Math.min(1, this.swap + dt / SWAP_SECONDS);
+			poseArriving(staged.root, this.swap);
+			if (this.swap === 1) this.settled.emit();
+		}
+		easeLook(staged, 1 - Math.exp(-LOOK_EASE * dt));
+	});
+
+	inject(DestroyRef).onDestroy(() => unstageModel(this.staged()));
+}
+```
+
+	</TabItem>
+</Tabs>
+
+`linkedSignal` fits this well: its `computation` gets the previous list, so a newly loaded model is appended and the one on show is marked as leaving. When the leaving model is done, it emits `left`, the scene removes it from the list, `@for` destroys its component, and its `DestroyRef` callback disposes the cloned materials. The original never disposed them, by the way. Here, the lifecycle does it for free.
+
+`poseArriving()` and `poseLeaving()` are the original's easing curves, moved into functions. Same with `applyLook()` and `easeLook()` for the colour fade.
+
+One more `linkedSignal`, `shownLook`, keeps the old model in its own colours while the next one loads. Otherwise, clicking the next product would recolour the current chair with the next product's colours for a split second.
+
+## Hotspots with `ngts-html`
+
+Remember the `requestAnimationFrame` loop on the product page? It's gone. `ngts-html` places DOM at a point in the scene, and it follows the camera on its own:
+
+{/* src: step-06:libs/showroom-pages/shared/stage/src/lib/modules/stage-hotspots/stage-hotspots.component.html */}
+
+```angular-html '(pointerdown)="$event.stopPropagation()"' '(wheel)="$event.stopPropagation()"'
+@for (anchor of anchors(); track $index) {
+	@let spot = hotspots()[$index];
+	<ngts-html #html [options]="{ position: anchor, occlude: occlusion }">
+		<div
+			[htmlContent]="{ zIndexRange: opened() === $index ? openLayer : layer }"
+			(occluded)="setOccluded($index, $event)"
+			(pointerdown)="$event.stopPropagation()"
+			(wheel)="$event.stopPropagation()"
+		>
+			<button
+				class="stage__spot"
+				[class.stage__spot--hidden]="!shown()[$index]"
+				[class.stage__spot--open]="opened() === $index"
+				[attr.aria-expanded]="opened() === $index"
+				[attr.aria-label]="spot.title"
+				(click)="toggle($index, html.groupRef().nativeElement)"
+			>
+				<span aria-hidden="true">+</span>
+			</button>
+			@if (opened() === $index && shown()[$index]) {
+				<div class="stage__note" role="note">
+					<strong>{{ spot.title }}</strong>
+					<span>{{ spot.text }}</span>
+				</div>
+			}
+		</div>
+	</ngts-html>
+}
+```
+
+The buttons are real `<button>`s, with `aria-expanded` and keyboard focus, exactly like the original's. Two things are different though.
+
+First, `ngts-html` puts its content _inside_ the canvas host. The original's dots were siblings of the canvas. So pressing a dot would bubble to the canvas, start the orbit controls and turn the chair, and scrolling over a dot would zoom. Stopping `pointerdown` and `wheel` on the dot's container fixes both.
+
+Second, the original hides a dot when it faces away from the camera. `ngts-html` lets you pass your own occlusion test, and this one is the original's math:
+
+{/* src: step-06:libs/showroom-pages/shared/stage/src/lib/modules/stage-hotspots/stage-hotspots.component.ts */}
+
+```angular-ts
+/** Hides a dot unless it faces the camera, seen from above, and is on screen. */
+protected readonly occlusion: NgtsHTMLOcclusionTest = ({ anchor }, { state }) => {
+	const controls = state.controls as OrbitControls | null;
+	if (!controls) return true;
+	const world = anchor.getWorldPosition(this.world);
+	const out = this.out.subVectors(world, controls.target).setY(0).normalize();
+	const toCamera = this.toCamera.subVectors(state.camera.position, controls.target).setY(0).normalize();
+	const facing = out.dot(toCamera);
+	const { x, y } = world.project(state.camera);
+	return !(facing > -0.15 && Math.abs(x) < 1 && Math.abs(y) < 1);
+};
+```
+
+`state.controls` is there because the orbit controls are `makeDefault`. Opening a dot emits `picked`, and the scene hands it to the camera: `(picked)="camera.focus($event)"`. A template reference to a sibling component. No service in between.
+
+<BlogImage src={productHotspot} alt="A hotspot note open on the chair: the original on the left, Angular Three on the right" />
+
+## The room and the Size labels
+
+"In a room" moves the product from the studio into a furnished room, at its real size. The room needs floor and wall surfaces (six texture maps), an HDRI and a couple of decor models. Nobody should download those until someone asks for the room, and once loaded, they should stay.
+
+The "once asked, keep it" part is a latch. And a latch is, again, a `linkedSignal`:
+
+{/* src: step-07:libs/showroom-pages/shared/stage/src/lib/modules/stage-scene/stage-scene.component.ts */}
+
+```angular-ts "!!previous?.value || mode === 'room'"
+/** Whether the room has been asked for: from the first time on, its assets load and stay loaded. */
+private readonly roomWanted = linkedSignal<StageMode, boolean>({
+	source: this.mode,
+	computation: (mode, previous) => !!previous?.value || mode === 'room',
+});
+private readonly roomAssets = roomAssets(this.roomWanted);
+
+/** The room's assets while the product is in the room. Until they have loaded, the product stays in the studio. */
+protected readonly room = computed(() => (this.mode() === 'room' ? this.roomAssets() : null));
+```
+
+`roomAssets()` is a plain function that uses Angular Three's resources:
+
+{/* src: step-07:libs/showroom-pages/shared/stage/src/lib/functions/room-assets.function.ts */}
+
+```ts "wanted() ? DEFAULT_STAGE.room : ''" "wanted() ? ROOM_DECOR.map((decor) => decor.url) : []"
+export function roomAssets(wanted: () => boolean): Signal<RoomAssets | null> {
+	const store = injectStore();
+	const surfaces = resource({
+		params: () => (wanted() ? store.gl() : undefined),
+		loader: ({ params: gl }) =>
+			Promise.all([loadSurface(DEFAULT_STAGE.floor, gl, FLOOR_REPEAT), loadSurface(DEFAULT_STAGE.wall, gl, WALL_REPEAT)]),
+	});
+	const environment = loaderResource(
+		() => HDRLoader,
+		() => (wanted() ? DEFAULT_STAGE.room : ''),
+		{
+			onLoad: (map) => {
+				if (map) map.mapping = EquirectangularReflectionMapping;
+			},
+		},
+	);
+	const decor = gltfResource(() => (wanted() ? ROOM_DECOR.map((decor) => decor.url) : []), { useDraco: false });
+	// ...
+}
+```
+
+Notice the `''` and the `[]`. With Angular's `resource()`, returning `undefined` from `params` keeps it idle. Neither `loaderResource` nor `gltfResource` has that: there is no "not yet" input. So until the room is wanted, they get nothing to load: an empty URL and an empty list.
+
+{/* TODO(chau): an idle state for loaderResource / gltfResource (undefined input = idle, like resource())? */}
+
+And the scene picks one or the other:
+
+{/* src: step-07:libs/showroom-pages/shared/stage/src/lib/modules/stage-scene/stage-scene.component.html */}
+
+```angular-html
+@if (room(); as room) {
+	<shw-stage-room [assets]="room" />
+} @else {
+	<shw-stage-studio [backdrop]="backdrop()" [podium]="podium()" />
+}
+```
+
+`roomAssets()` ends with a `computed()` that stays `null` until all of it has loaded. So the product stays in the studio while the room downloads, like the original. Switching back and forth after that makes no requests, for as long as the canvas lives.
+
+The Size labels are another `ngts-html` per label, with the original's dimension lines as a primitive. The camera steps back while you measure, through a `zoom` input.
+
+<BlogImage src={productSize} alt="Size labels on the chair: the original on the left, Angular Three on the right" />
+
+<BlogImage src={productRoom} alt="The chair in the room: the original on the left, Angular Three on the right" />
+
+## The home hero and the links page
+
+The home hero shows a product you can turn but not zoom, shifted to the right of the headline on wide screens. In the original, the hero attaches the shared stage and sets its framing on every resize. Now, it renders its own canvas (this is the template after step 9, which folds the backdrop, podium and size into one `stage()` computed):
+
+{/* src: step-09:libs/showroom-pages/features/home/src/lib/modules/home-hero/home-hero.component.html */}
+
+```angular-html '[zoomable]="false"' '[framing]="framing()"'
+<div class="hero__stage">
+	@if (product(); as product) {
+		<ngt-canvas shadows="variance" [gl]="gl" [dpr]="dpr" [camera]="camera">
+			<shw-stage-scene
+				*canvasContent
+				[model]="product.model"
+				[look]="look()"
+				[backdrop]="stage().backdrop"
+				[podium]="stage().podium"
+				[zoomable]="false"
+				[framing]="framing()"
+				[mode]="stageService.mode()"
+				[meters]="stage().meters"
+				(shown)="loaded.set(true)"
+			/>
+		</ngt-canvas>
+	}
+</div>
+```
+
+The framing shifts the product in the canvas with `setViewOffset`, the same call the original made, now an `effect()` on the canvas size and the framing. And there's one more catch:
+
+{/* src: step-08:libs/showroom-pages/shared/stage/src/lib/modules/stage-camera/stage-camera.component.ts */}
+
+```angular-ts "afterRenderEffect"
+effect(() => {
+	const [camera, { width, height }, { x, y }] = [this.store.camera(), this.store.size(), this.framing()];
+	if (x || y) camera.setViewOffset(width, height, -width * x, -height * y, width, height);
+	else camera.clearViewOffset();
+	camera.updateProjectionMatrix();
+});
+
+afterRenderEffect(() => {
+	const element = this.controls()?.domElement;
+	if (element) element.style.touchAction = this.canZoom() ? 'none' : 'pan-y';
+});
+```
+
+The hero doesn't zoom, so on a phone, a vertical swipe over the chair should scroll the page. The original sets `touch-action: pan-y` on its canvas. I tried CSS first. The problem is `OrbitControls.connect()` writes an inline `touch-action: none` on its DOM element, and inline wins. So the camera sets it back, in an `afterRenderEffect`, after the controls have connected.
+
+{/* TODO(chau): a touch-action option on ngts-orbit-controls? */}
+
+The links page renders its own canvas the same way, with the default centred framing. Now that every page has its own canvas, the arrival is a little different: the original's one stage kept turning while you were on the home page, so a product page opened at whatever angle the home page left it. Here, each page starts at the default angle. Same framing, same product, just not mid-turn.
+
+## What's left: thumbnails
+
+The shop, the cart and the home page show product pictures that the stage paints on demand: a product in its chosen colours, or, for the home page's "shop the look" block, several products composed in a room. Each one is an offscreen render into a data URL, queued one after another. Nobody looks at or interacts with that scene. It's a renderer, a queue and `toDataURL()`.
+
+So I didn't convert it. What's left of `ShowroomStage` becomes `SnapshotStudio`: 159 lines that only paint pictures, loaded with a dynamic import so the 3D routes don't carry it:
+
+{/* src: step-09:libs/showroom-engine/stage/src/lib/functions/snapshot-studio.function.ts */}
+
+```ts
+import type { SnapshotStudio } from '../classes/snapshot-studio.class';
+
+/** A SnapshotStudio with its studio light loaded. The class arrives by a dynamic import, in a chunk of its own, so the 3D routes that use this library's functions don't carry it. */
+export async function createSnapshotStudio(): Promise<SnapshotStudio> {
+	const { SnapshotStudio } = await import('../classes/snapshot-studio.class');
+	const studio = new SnapshotStudio();
+	await studio.init();
+	return studio;
+}
+```
+
+Personally, I think this is the right call. Angular Three is for the scene you look at and interact with. A one-off offscreen render is fine as plain THREE.js. I compared 92 of these pictures (shop, cart, home and planner, at two widths) against the original's, and they're pixel-identical.
+
+`StageService` goes from 146 lines to 83: the room/studio mode and the thumbnails. No more attach, detach, framing or hotspot points.
+
+While checking the route chunks, I found that the shop page was downloading Angular Three. It never renders a canvas. The culprit:
+
+{/* src: step-09:libs/showroom-pages/shell/src/lib/showroom.routes.ts */}
+
+```ts "pathMatch: 'full'"
+{
+	path: '',
+	pathMatch: 'full',
+	loadChildren: () => import('@showroom-pages/home').then((m) => m.HOME_ROUTES),
+	title: 'Halden — Objects for slow living',
+},
+```
+
+Without `pathMatch: 'full'`, the empty-path home route matches as a prefix of every URL, so on the first navigation to any other route, the router loads the home chunk to look for a match inside it. In the original, that chunk was about 50 kB, so it didn't matter much. Once the home page imported Angular Three, the shop paid 294 kB for it. One line.
+
+## Bonus: ambient occlusion
+
+The conversion matches the original. Now that the stage is components, an effect is one more component in the scene. So let's ground the chair on the podium with ambient occlusion. That's `angular-three-postprocessing@5.1.0`, plus its peers `postprocessing@6.39.6` and `n8ao@1.10.3`. N8AO has its own entry point, `angular-three-postprocessing/n8ao`:
+
+{/* src: step-10:libs/showroom-pages/shared/stage/src/lib/modules/stage-effects/stage-effects.component.html */}
+
+```angular-html
+<ngtp-effect-composer [options]="composer">
+	<ngtp-n8ao [options]="ambientOcclusion" />
+	<ngtp-tone-mapping [options]="toneMapping" />
+</ngtp-effect-composer>
+```
+
+{/* src: step-10:libs/showroom-pages/shared/stage/src/lib/data/stage.data.ts */}
+
+```ts "gammaCorrection: false" "transparencyAware: true"
+export const STAGE_AMBIENT_OCCLUSION: Partial<NgtpN8AOOptions> = {
+	aoRadius: 0.35,
+	distanceFalloff: 1,
+	intensity: 2,
+	gammaCorrection: false,
+	transparencyAware: true,
+};
+```
+
+`<shw-stage-effects />` goes in the scene, and the product page, the hero and the links page all get it. A few things to know:
+
+- **Tone mapping happens once.** The composer turns the renderer's tone mapping off while it's mounted and the last pass applies it, so the tone mapping moves into `<ngtp-tone-mapping>` with the same Neutral curve. The cream backdrop measures the same before and after.
+- **`gammaCorrection: false`.** N8AO isn't the last pass, so the tone mapping pass does the sRGB conversion. N8AO works that out on its own, but I'd rather say it than rely on the detection.
+- **`transparencyAware: true`.** The studio floor is a `ShadowMaterial` that only shows shadows. This makes N8AO fade the occlusion on it by how much of it shows.
+- **No `halfRes`.** N8AO 1.10.3's half resolution crashes on three r187 (its depth target returns an array from `texture`, and three reads `texture.mipmaps`). `angular-three-postprocessing` 5.1.0 wants N8AO 1.x (`>=1.9.4 <2`), so it runs at full resolution.
+- **`multisampling: 4`.** I chose four samples to match the antialiasing the canvas had before the composer took over drawing.
+
+{/* TODO(chau): n8ao 1.10.3's halfRes crash on three r187, with the wrapper's n8ao peer range >=1.9.4 <2. Fix upstream (or widen the range to n8ao 2) before this ships? */}
+
+<BlogImage src={ambientOcclusion} alt="The chair base on the podium, without (step 9) and with ambient occlusion (step 10), at 2x" />
+
+It's subtle, and that's the point: soft contact shading under the base and where the podium meets the floor. It costs about 95 kB (gzip) on the 3D routes, mostly N8AO itself.
+
+## What's different from the original
+
+Here are the differences I found:
+
+- Each page starts the camera at the default angle, instead of wherever the shared stage was.
+- Opening a product page that's already in room mode shows the studio first, then the room once it loads. In my runs, the original showed nothing until the room had loaded.
+- three.js loads with the 3D routes instead of after first paint.
+- Going from the home page to a product page no longer animates the old model out. Product to product still does.
+- The live models and the thumbnails use separate loaders, so a model can be parsed twice.
+- A trackpad zooms faster (the wheel step above).
+- And step 10 changes the look, on purpose.
+
+{/* TODO(chau): Angular Three 5.1.0 logs "THREE.Clock: This module has been deprecated" on three r187 (the store creates a THREE.Clock). Mention, or fix upstream first? */}
+
+## So what would I do?
+
+If you have a vanilla THREE.js stage in an Angular app, you don't have to convert it in one go. Provide the renderer on one route, render one `<ngt-canvas>` next to what you have, and move one piece at a time. Keep the math as plain functions. Turn the things that come and go (a product, a hotspot, a room) into components, and let `@for`, `@if` and `DestroyRef` handle their lifecycle. And whatever is a one-off render with no scene to declare, like the thumbnails here, can stay plain THREE.js.
+
+The code, with a commit and a tag per step, is at [nartc/tectra-showroom-angular-three](https://github.com/nartc/tectra-showroom-angular-three). Huge thanks to [@kulakovskyi](https://github.com/kulakovskyi) for [Tectra Showroom](https://github.com/kulakovskyi/tectra-showroom).
+
+Have fun and good luck!
