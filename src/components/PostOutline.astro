@@ -42,6 +42,131 @@ const { groups } = Astro.props;
 </nav>
 
 <script>
+	import { currentSection, revealOffset } from "../utils/outline-spy.mjs";
+
+	// Below the headings' scroll margin, so a heading a click lands on counts.
+	const SLACK = 4;
+
+	/** The heading id a link points to, or null if its hash can't be decoded. */
+	function targetId(link: HTMLAnchorElement): string | null {
+		try {
+			return decodeURIComponent(link.hash.slice(1)) || null;
+		} catch {
+			return null;
+		}
+	}
+
+	// One spy per page works out the section being read; each <post-outline>
+	// marks its own links. The module runs once per session and <html> survives
+	// ClientRouter swaps, so listeners live while any of them is connected.
+	const outlines = new Set<PostOutline>();
+	// The link just picked: honoured at the end of the page until the next scroll.
+	let pin: { id: string; y: number | null } | null = null;
+	let shown: string | null | undefined;
+	let frame = 0;
+	let revealPending = false;
+	const resized = new ResizeObserver((entries) => {
+		// The body moves headings; the rail's list and its box move the mark.
+		if (entries.some(({ target }) => target !== document.body))
+			revealPending = true;
+		schedule();
+	});
+
+	function schedule() {
+		if (!frame) frame = requestAnimationFrame(update);
+	}
+
+	// A real Back or Forward carries state; the router's own popstate after a
+	// hash click doesn't. Pin the entry's heading so its mark comes back.
+	function onPopState(event: PopStateEvent) {
+		if (event.state === null) return;
+		let id: string | null = null;
+		try {
+			id = decodeURIComponent(location.hash.slice(1)) || null;
+		} catch {}
+		pin = id ? { id, y: null } : null;
+		schedule();
+	}
+
+	function update() {
+		frame = 0;
+		const first = outlines.values().next().value;
+		if (!first) return;
+		const root = document.documentElement;
+		// The click already scrolled to the heading, so the first frame arms the pin.
+		if (pin) {
+			if (pin.y === null) pin.y = root.scrollTop;
+			else if (Math.abs(root.scrollTop - pin.y) > 1) pin = null;
+		}
+		const headings = first.headings();
+		const margin = headings.length
+			? parseFloat(
+					getComputedStyle(headings[0].heading)
+						.scrollMarginBlockStart,
+				)
+			: 0;
+		const id = currentSection(
+			headings.map(({ id, heading }) => ({
+				id,
+				top: heading.getBoundingClientRect().top,
+			})),
+			{
+				line: (margin || 0) + SLACK,
+				height: root.clientHeight,
+				scrollTop: root.scrollTop,
+				maxScroll: root.scrollHeight - root.clientHeight,
+				pinId: pin?.id ?? null,
+			},
+		);
+		const changed = id !== shown;
+		shown = id;
+		for (const instance of outlines) {
+			if (changed) instance.mark(id);
+			if (changed || revealPending)
+				instance.reveal(changed && id === null);
+		}
+		revealPending = false;
+	}
+
+	const spy = {
+		start(instance: PostOutline) {
+			outlines.add(instance);
+			if (outlines.size === 1) {
+				addEventListener("scroll", schedule, { passive: true });
+				addEventListener("resize", schedule);
+				addEventListener("pageshow", schedule);
+				addEventListener("popstate", onPopState);
+			}
+			// A swap replaces the body, so observe the current one every time.
+			resized.observe(document.body);
+			const box = instance.closest(".reader-rail-scroll");
+			if (box) {
+				resized.observe(instance);
+				resized.observe(box);
+			}
+			shown = undefined;
+			schedule();
+		},
+		stop(instance: PostOutline) {
+			outlines.delete(instance);
+			if (outlines.size) return;
+			removeEventListener("scroll", schedule);
+			removeEventListener("resize", schedule);
+			removeEventListener("pageshow", schedule);
+			removeEventListener("popstate", onPopState);
+			resized.disconnect();
+			cancelAnimationFrame(frame);
+			frame = 0;
+			pin = null;
+			shown = undefined;
+			revealPending = false;
+		},
+		pin(id: string) {
+			pin = { id, y: null };
+			schedule();
+		},
+	};
+
 	// Without JS the checkbox always works. Only hide it if no visible label clips.
 	class PostOutline extends HTMLElement {
 		private observer = new ResizeObserver(() => this.measure());
@@ -59,6 +184,53 @@ const { groups } = Astro.props;
 			);
 		};
 
+		/** The listed headings that are rendered, in document order. */
+		headings() {
+			const result: { id: string; heading: HTMLElement }[] = [];
+			for (const link of this.querySelectorAll<HTMLAnchorElement>(
+				'a[href^="#"]',
+			)) {
+				const id = targetId(link);
+				if (id === null) continue;
+				const heading = document.getElementById(id);
+				if (heading?.getClientRects().length)
+					result.push({ id, heading });
+			}
+			return result;
+		}
+
+		/** Mark the link to the section being read, and only that one. */
+		mark(id: string | null) {
+			for (const link of this.querySelectorAll<HTMLAnchorElement>(
+				'a[href^="#"]',
+			)) {
+				if (id !== null && targetId(link) === id)
+					link.setAttribute("aria-current", "location");
+				else link.removeAttribute("aria-current");
+			}
+		}
+
+		/** In the rail, scroll its own box (never the page) to show the mark. */
+		reveal(toTop: boolean) {
+			const box = this.closest<HTMLElement>(".reader-rail-scroll");
+			if (!box || box.scrollHeight <= box.clientHeight) return;
+			const link = this.querySelector('a[aria-current="location"]');
+			if (!link) {
+				if (toTop) box.scrollTop = 0;
+				return;
+			}
+			const pad = parseFloat(
+				getComputedStyle(box).scrollPaddingBlockStart,
+			);
+			const { top, bottom } = box.getBoundingClientRect();
+			const offset = revealOffset(
+				link.getBoundingClientRect(),
+				{ top, bottom, scrollTop: box.scrollTop },
+				pad || 0,
+			);
+			if (offset !== null) box.scrollTop = offset;
+		}
+
 		// Run before Astro handles the bubbling click at document. If the
 		// summary has scrolled away, keep the list in place for Back.
 		private onClick = (event: MouseEvent) => {
@@ -73,28 +245,25 @@ const { groups } = Astro.props;
 			)
 				return;
 
-			const details = this.closest<HTMLDetailsElement>(
-				"details.mobile-outline[open]",
-			);
 			const link =
 				event.target.closest<HTMLAnchorElement>('a[href^="#"]');
 			if (
-				!details ||
 				!link ||
 				!link.hash ||
 				link.hasAttribute("download") ||
 				(link.target && link.target !== "_self")
 			)
 				return;
+			const id = targetId(link);
+			if (id === null) return;
+			spy.pin(id);
 
-			let heading: HTMLElement | null;
-			try {
-				heading = document.getElementById(
-					decodeURIComponent(link.hash.slice(1)),
-				);
-			} catch {
-				return;
-			}
+			const details = this.closest<HTMLDetailsElement>(
+				"details.mobile-outline[open]",
+			);
+			if (!details) return;
+
+			const heading = document.getElementById(id);
 			if (
 				!heading?.matches(".blog-content :is(h2, h3)") ||
 				!heading.getClientRects().length
@@ -135,6 +304,7 @@ const { groups } = Astro.props;
 			document.fonts.ready.then(() => {
 				if (this.isConnected) this.measure();
 			});
+			spy.start(this);
 		}
 		disconnectedCallback() {
 			this.removeEventListener("click", this.onClick);
@@ -144,6 +314,7 @@ const { groups } = Astro.props;
 				this.measure,
 			);
 			this.removeEventListener("focusout", this.measure);
+			spy.stop(this);
 		}
 	}
 	if (!customElements.get("post-outline"))
@@ -190,6 +361,11 @@ const { groups } = Astro.props;
 	ul ul a {
 		color: var(--muted);
 		font-weight: 400;
+	}
+	/* The section being read, set by the script below. Colour only, so
+	   nothing rewraps. Hover and focus still add the underline. */
+	a[aria-current="location"] {
+		color: var(--accent);
 	}
 	a:is(:focus-visible, :active),
 	label:has(:focus-visible) {

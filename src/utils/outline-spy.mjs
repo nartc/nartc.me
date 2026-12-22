@@ -42,7 +42,10 @@ export function currentSection(headings, view) {
 	}
 	if (view.scrollTop < view.maxScroll - 1) return passedId;
 
-	if (pinned >= 0 && (pinned === passed || (pinned > passed && onScreen(pinned))))
+	if (
+		pinned >= 0 &&
+		(pinned === passed || (pinned > passed && onScreen(pinned)))
+	)
 		return headings[pinned].id;
 	let last = passed;
 	for (let index = passed + 1; index < headings.length; index++)
@@ -59,7 +62,8 @@ export function currentSection(headings, view) {
  * @returns {number | null} the new scrollTop, or null if no scroll is needed
  */
 export function revealOffset(item, box, pad) {
-	if (item.top < box.top + pad) return box.scrollTop + item.top - box.top - pad;
+	if (item.top < box.top + pad)
+		return box.scrollTop + item.top - box.top - pad;
 	if (item.bottom > box.bottom - pad)
 		return box.scrollTop + item.bottom - box.bottom + pad;
 	return null;
