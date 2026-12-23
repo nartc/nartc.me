@@ -748,7 +748,7 @@ export const STAGE_AMBIENT_OCCLUSION: Partial<NgtpN8AOOptions> = {
 - **Tone mapping happens once.** The composer turns the renderer's tone mapping off while it's mounted and the last pass applies it, so the tone mapping moves into `<ngtp-tone-mapping>` with the same Neutral curve. The cream backdrop measures the same before and after.
 - **`gammaCorrection: false`.** N8AO isn't the last pass, so the tone mapping pass does the sRGB conversion. N8AO works that out on its own, but I'd rather say it than rely on the detection.
 - **`transparencyAware: true`.** The studio floor is a `ShadowMaterial` that only shows shadows. This makes N8AO fade the occlusion on it by how much of it shows.
-- **No `halfRes`.** N8AO 1.10.3's half resolution crashes on three r187 (its depth target returns an array from `texture`, and three reads `texture.mipmaps`). `angular-three-postprocessing` 5.1.0 wants N8AO 1.x (`>=1.9.4 <2`), so it runs at full resolution.
+- **No `halfRes`.** N8AO 1.10.3's half resolution crashes on three r187 (its depth target returns an array from `texture`, and three reads `texture.mipmaps`). `angular-three-postprocessing` 5.1.1 wants N8AO 1.x (`>=1.9.4 <2`), so it runs at full resolution.
 - **`multisampling: 4`.** I chose four samples to match the antialiasing the canvas had before the composer took over drawing.
 
 {/* TODO(chau): n8ao 1.10.3's halfRes crash on three r187, with the wrapper's n8ao peer range >=1.9.4 <2. Fix upstream (or widen the range to n8ao 2) before this ships? */}
@@ -769,7 +769,7 @@ Here are the differences I found:
 - A trackpad zooms faster (the wheel step above).
 - And step 10 changes the look, on purpose.
 
-{/* TODO(chau): Angular Three 5.1.0 logs "THREE.Clock: This module has been deprecated" on three r187 (the store creates a THREE.Clock). Mention, or fix upstream first? */}
+{/* TODO(chau): Angular Three 5.1.1 still logs "THREE.Clock: This module has been deprecated" on three r187 (the store creates a THREE.Clock). Mention, or fix upstream first? */}
 
 ## So what would I do?
 
